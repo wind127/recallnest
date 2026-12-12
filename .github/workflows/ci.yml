@@ -32,6 +32,8 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: uv sync --locked
       - run: uv run --locked pytest -q
+      - name: Run offline quality cases
+        run: uv run --locked python -I -B -X utf8 evals/quality.py
       - run: uv build
 
   frontend:
