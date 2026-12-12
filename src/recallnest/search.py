@@ -39,15 +39,15 @@ def fold(value):
     return " ".join(unicodedata.normalize("NFKC", value).casefold().split())
 
 
-def source_excerpt(raw, needle):
+def source_excerpt(raw, needle, *, limit=1000):
     """Return an unmodified span even if normalization expands a ligature."""
-    if len(raw) <= 1000 or not needle:
-        return raw[:1000]
+    if len(raw) <= limit or not needle:
+        return raw[:limit]
     offset = raw.find(needle)
     if offset < 0:
         index = fold(raw).find(needle)
         if index < 0:
-            return raw[:1000]
+            return raw[:limit]
         # Locate the normalized prefix without persisting a second copy of the text.
         lo, hi = 0, len(raw)
         while lo < hi:
@@ -57,8 +57,9 @@ def source_excerpt(raw, needle):
             else:
                 hi = mid
         offset = max(0, lo - 1)
-    start = max(0, min(offset - 150, len(raw) - 1000))
-    return raw[start:start + 1000]
+    context = min(150, max(0, limit - len(needle)))
+    start = max(0, min(offset - context, len(raw) - limit))
+    return raw[start:start + limit]
 
 
 def evidence_state(rows):
@@ -159,9 +160,12 @@ class SearchService:
         ranked.sort(key=lambda item: (-item["score"], item["entity_type"], item["id"]))
         items = ranked[:limit]
         for hit in items:
-            hit["excerpt"] = source_excerpt(hit.pop("_body"), hit.pop("_needle"))
+            needle = hit.pop("_needle")
+            hit["excerpt"] = source_excerpt(hit.pop("_body"), needle)
             if hit["entity_type"] == "message" and hit["evidence"]:
-                hit["evidence"] = [dict(hit["evidence"][0], quote=hit["excerpt"][:500])]
+                # The shorter evidence quote must still point at the match near the end.
+                quote = source_excerpt(hit["excerpt"], needle, limit=500)
+                hit["evidence"] = [dict(hit["evidence"][0], quote=quote)]
         return {"items": items, "mode": mode, "warning": warning}
 
     def reindex(self):
