@@ -1,3 +1,4 @@
+from hashlib import sha256
 import json
 import sqlite3
 from contextlib import closing
@@ -51,6 +52,25 @@ def test_fail_closed_for_whole_selection(selected, tmp_path, capsys, key, versio
                            "--output", str(output)]) == 1
     result = capsys.readouterr()
     assert not result.out and "private" not in result.err and not output.exists()
+
+
+def test_export_pins_preview_bytes(selected, tmp_path, capsys):
+    command, ids = selected
+    command += ["--message", ids["u1"] + "@1"]
+    output = tmp_path / "verified.json"
+    assert main(command) == 0
+    preview = json.loads(capsys.readouterr().out)
+    fingerprint = preview["selection_sha256"]
+    command += ["--output", str(output), "--expect-sha256"]
+    assert main(command + ["0" * 64]) == 1
+    assert not output.exists()
+    assert main(command + [fingerprint]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result == dict(preview, written=True)
+    assert sha256(output.read_bytes()).hexdigest() == fingerprint
+    row, = json.loads(output.read_bytes())["messages"]
+    assert result["messages"] == [{k: row[k] for k in ("conversation_id", "message_id", "timestamp", "version")}]
+    assert "练习" not in str(result)
 
 
 def test_missing_archive_stays_missing(tmp_path):
