@@ -235,7 +235,14 @@ test("mobile drawer, editable manual entities, exact source versions and safe Ma
   await page.getByRole("button", { name: "手写中文笔记", exact: true }).click();
   await page.getByRole("button", { name: "编辑知识" }).click();
   await page.getByLabel("关联项目").selectOption({ label: "合成练习" });
+  const saving = page.waitForResponse(
+    (response) =>
+      response.request().method() === "PATCH" &&
+      new URL(response.url()).pathname.startsWith("/api/knowledge/"),
+  );
   await page.getByRole("button", { name: "保存知识" }).click();
+  expect((await saving).status()).toBe(200);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const projects = (
     await (await request.get("http://127.0.0.1:18787/api/projects")).json()
   ).items;
