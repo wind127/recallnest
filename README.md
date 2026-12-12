@@ -10,6 +10,8 @@ RecallNest 是本地运行的单用户应用。原始会话、项目、知识、
 
 **推荐：Codex 负责整理，RecallNest 负责沉淀。** 安装配套技能与 MCP 后，直接使用 Codex 当前账号的模型和额度，无需额外 API Key，也不读取或复制 Codex 登录 token。网页用于查阅、复习和确认记忆。[完整接入步骤](docs/codex.md)
 
+[离线评测与复跑方法](evals/QUALITY.md)覆盖按版本导出手选摘录，使用合成样例。
+
 ## 四个使用场景
 
 - **整理历史**：导入 ChatGPT 导出 JSON/ZIP、Codex JSONL、统一 JSON 或 Markdown。保留原文、会话分支和消息版本，重复导入按稳定 ID 去重。

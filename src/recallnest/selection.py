@@ -8,7 +8,8 @@ import sqlite3
 from .models import utc_iso
 
 
-REFERENCE = re.compile(r"([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})@([1-9][0-9]{0,9})")
+ARCHIVE_ID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
+REFERENCE = re.compile(r"(" + ARCHIVE_ID.pattern + r")@([1-9][0-9]{0,9})")
 
 
 def select_for_selfdiff(data_dir, references, output=None, expected=None):
@@ -43,6 +44,8 @@ def select_for_selfdiff(data_dir, references, output=None, expected=None):
                     raise ValueError("Select current, dated user messages of up to 20000 characters")
                 if not row["text"].strip() or "\x00" in row["text"]:
                     raise ValueError("Invalid message text")
+                if not isinstance(row["conversation_id"], str) or not ARCHIVE_ID.fullmatch(row["conversation_id"]):
+                    raise ValueError("Message has no compatible RecallNest conversation ID")
                 messages.append(dict(row))
     except sqlite3.Error:
         raise ValueError("Cannot read the selected RecallNest archive") from None
