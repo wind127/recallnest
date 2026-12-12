@@ -88,6 +88,22 @@ uv run --locked recallnest export --output recallnest-export.json
 uv run --locked recallnest export --format markdown --output recallnest-export.md
 ```
 
+## 只把选中的发言交给 SelfDiff
+
+使用本地新版源码。在会话原文中，展开每条本人发言的“消息标识与原始记录”，复制“SelfDiff 选取参数”。只在有时间的当前版本上显示。下面的路径和编号均为示例，在仓库外选择自己的私有目录。
+
+```powershell
+$archive = 'D:\Private\RecallNest'
+$first = 'd246344b-b6e8-411c-8001-5d4de9c4042d@1'
+$second = '322b4535-95fd-4a9a-ab7d-60e1910b713a@2'
+python -m recallnest export-selfdiff --data-dir $archive --message $first --message $second
+python -m recallnest export-selfdiff --data-dir $archive --message $first --message $second --output 'D:\Private\selection.json'
+```
+
+第一步只在终端显示编号、版本、时间和去重数量。第二步新建明文文件，已有同名文件会被拒绝。每次可给 1–50 个 `--message 内部消息ID@版本` 参数。每条最多 20,000 字符，时间沿用档案记录的 UTC 时间。旧版本、缺失编号、助手消息、无日期或空白消息会令整批失败。
+
+文件格式为 `recallnest.selection.v1`，只含选中的完整用户发言、角色、时间、版本及内部会话和消息编号。不会附带邻近消息、标题、历史版本、原始记录和模型配置。发言本身可能含有粘贴的隐私信息，导出前请核对。进入 SelfDiff 的“会话资料”，选择“RecallNest 手选摘录 JSON”，预览后再确认。
+
 ## 边界
 
 - ChatGPT 首版使用导出文件和主动提交接口。没有实现网页外的自动监听或浏览器扩展。
