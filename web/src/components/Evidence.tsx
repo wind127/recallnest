@@ -227,6 +227,11 @@ export function MessageView({
       <SafeMarkdown text={selected.content} />
       <details>
         <summary>消息标识与原始记录</summary>
+        {selected.role === "user" && selected.timestamp && version === message.version && (
+          <p className="identifier">
+            SelfDiff 选取参数 <code>--message {message.id}@{version}</code>
+          </p>
+        )}
         <p className="identifier">
           内部消息 ID：{message.id}
           <br />

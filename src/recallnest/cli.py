@@ -12,6 +12,7 @@ from .capture import Capture, CaptureDaemon, atomic_json
 from .config import get_settings
 from .importers import ImportLimitExceeded, parse_upload
 from .repository import Repository
+from .selection import select_for_selfdiff
 
 
 def default_web_dir():
@@ -58,6 +59,10 @@ def parser():
     exported = commands.add_parser("export", help="Export the complete archive without provider settings")
     exported.add_argument("--format", choices=["json", "markdown"], default="json")
     exported.add_argument("--output", type=Path, help="Omit for stdout")
+    selection = commands.add_parser("export-selfdiff", help="Preview or export selected user messages only")
+    selection.add_argument("--data-dir", type=Path, required=True)
+    selection.add_argument("--message", action="append", required=True, metavar="ID@VERSION")
+    selection.add_argument("--output", type=Path, help="New plaintext .json file. Omit for metadata preview")
     capture = commands.add_parser("capture", help="Opt in to an explicit Codex JSONL directory")
     actions = capture.add_subparsers(dest="action", required=True)
     for name in ("preview", "start", "stop", "status"):
@@ -117,6 +122,8 @@ def main(args=None):
                                          max_upload_bytes=settings.max_upload_bytes, max_zip_bytes=settings.max_zip_bytes,
                                          max_zip_members=settings.max_zip_members)
             emit(Repository(settings.data_dir / "recallnest.sqlite3").import_conversations(conversations))
+        elif arguments.command == "export-selfdiff":
+            emit(select_for_selfdiff(arguments.data_dir, arguments.message, arguments.output))
         elif arguments.command == "export":
             repo = Repository(get_settings(arguments.data_dir).data_dir / "recallnest.sqlite3")
             value = repo.export_data() if arguments.format == "json" else repo.export_markdown()
