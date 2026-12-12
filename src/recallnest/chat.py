@@ -6,6 +6,7 @@ from .ai import AIError, chat_fits, REQUEST_TOO_LARGE_MESSAGE
 from .jobs import later
 from .models import StrictModel, utc_iso
 from .repository_entities import encode, new_id
+from .search import searchable
 
 
 class ChatInput(StrictModel):
@@ -58,7 +59,10 @@ class ChatService:
             remaining -= len(rendered)
             used["memory_ids"].append(memory["id"])
             used["evidence"].extend(memory["evidence"])
-        for hit in self.search.search(query[:2000], entity_type="knowledge", limit=8)["items"]:
+        # Optional retrieval must not reject an otherwise valid chat turn.
+        prefix = query[:2000]
+        hits = self.search.search(prefix, entity_type="knowledge", limit=8)["items"] if searchable(prefix) else []
+        for hit in hits:
             if not hit["evidence"] or any(e["stale"] for e in hit["evidence"]):
                 continue
             block = {"kind": "cited_knowledge", "id": hit["id"], "content": hit["excerpt"], "evidence": hit["evidence"]}

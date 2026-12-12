@@ -152,7 +152,14 @@ test("real import, provider-backed job citations, memory context exclusion and r
   ).toBeVisible();
   await page.getByRole("button", { name: "关闭原始对话与证据" }).click();
   await screenshot(page, "recallnest-knowledge");
+  await page.getByPlaceholder("搜索对话与知识…").fill("事务");
+  await page.getByPlaceholder("搜索对话与知识…").press("Enter");
+  const trace = page.locator(".search-result summary").filter({ hasText: "完整短语" }).first();
+  await trace.click();
+  await expect(page.getByText(/排序分/).first()).toBeVisible();
+  await screenshot(page, "recallnest-trace");
   await navigate(page, "我的记忆");
+  await page.getByLabel(/只看待确认/).check();
   await page.getByRole("button", { name: "我偏好中文。", exact: true }).click();
   await page.getByRole("button", { name: "确认记忆" }).click();
   await expect(page.getByText("当前用于个性化的记忆：1 条")).toBeVisible();

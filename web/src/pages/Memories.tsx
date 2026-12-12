@@ -9,6 +9,7 @@ import { Empty, History, Notice, Timestamp } from "../components/UI";
 export function Memories({ initialId }: { initialId?: string } = {}) {
   const [filters, setFilters] = useState<FilterValues>({});
   const [selected, setSelected] = useState(initialId || "");
+  const [reviewOnly, setReviewOnly] = useState(false);
   const [editing, setEditing] = useState<"new" | "edit">();
   useEffect(() => {
     setEditing(undefined);
@@ -22,6 +23,20 @@ export function Memories({ initialId }: { initialId?: string } = {}) {
   useEffect(() => {
     if (initialId) setSelected(initialId);
   }, [initialId]);
+  const reviewReasons = (item: Memory) => {
+    const reasons = [];
+    if (item.status === "candidate") reasons.push("待确认");
+    if (item.evidence.some(e => e.stale)) reasons.push("引用过期");
+    if (item.expires_at && Date.parse(item.expires_at) <= Date.now()) reasons.push("已到期");
+    return reasons;
+  };
+  const visible = list.data?.items.filter(item => !reviewOnly || reviewReasons(item).length);
+  const current = detail.data;
+  const related = context.data?.items.filter(item =>
+    current?.subject?.trim() && current.id !== item.id && current.category === item.category &&
+    current.project_id === item.project_id &&
+    current.subject.trim().normalize("NFKC").toLowerCase() === item.subject?.trim().normalize("NFKC").toLowerCase()
+  ) ?? [];
   const update = (status: string) =>
     action.run(async () => {
       await api.patch(entityPath("memories", selected), { status });
@@ -60,9 +75,15 @@ export function Memories({ initialId }: { initialId?: string } = {}) {
       />
       <div className="workbench">
         <section className="document-list" aria-label="记忆列表">
+          <label>
+            <input type="checkbox" checked={reviewOnly} onChange={event => {
+              setReviewOnly(event.target.checked);
+              setSelected("");
+            }} /> 只看待确认、引用过期或已到期的记忆
+          </label>
           {["preference", "background", "goal", "state", "constraint"].map(
             (category) => {
-              const items = list.data?.items.filter(
+            const items = visible?.filter(
                 (m) => m.category === category,
               );
               return items?.length ? (
@@ -81,6 +102,7 @@ export function Memories({ initialId }: { initialId?: string } = {}) {
                       </button>
                       <p className="meta">
                         {names[item.status]} · {item.subject}
+                        {reviewReasons(item).map(reason => " · " + reason)}
                         {context.data?.items.some((m) => m.id === item.id) &&
                           " · 当前生效"}
                       </p>
@@ -90,8 +112,8 @@ export function Memories({ initialId }: { initialId?: string } = {}) {
               ) : null;
             },
           )}
-          {list.data && !list.data.items.length && (
-            <Empty>暂无记忆。可手写候选，或导入对话后整理。</Empty>
+          {visible && !visible.length && (
+            <Empty>{reviewOnly ? "当前筛选下没有待复核项。" : "暂无记忆。可手写候选，或导入对话后整理。"}</Empty>
           )}
         </section>
         <section className="reading-pane" aria-label="记忆详情">
@@ -136,6 +158,11 @@ export function Memories({ initialId }: { initialId?: string } = {}) {
                     {detail.data.subject || "未指定主题"}
                   </h2>
                   <p className="memory-content">{detail.data.content}</p>
+                  {related.length > 0 && <aside>
+                    <h3>同主题生效记忆</h3>
+                    <p>确认前请比较内容。这里只列同项目、同类别的同名主题，不会自动替换。</p>
+                    {related.map(item => <button key={item.id} onClick={() => setSelected(item.id)}>{item.content}</button>)}
+                  </aside>}
                   <p className="meta">
                     状态：{names[detail.data.status]} · 来源：
                     {detail.data.source}
