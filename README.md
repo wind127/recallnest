@@ -90,6 +90,10 @@ uv run --locked recallnest export --format markdown --output recallnest-export.m
 
 ## 只把选中的发言交给 SelfDiff
 
+想确保导出和预览完全一致，可在预览后复制 `selection_sha256`，在导出命令末尾加 `--expect-sha256 <复制的64位值>`。顺序或内容改变时会在创建文件前停止。SelfDiff 的 CLI 导入也能核对这个值。改文件名不影响它，重新排版 JSON 会改变它。
+
+需要跨工具核对时，将预览命令的输出用 `| Out-File -Encoding utf8 -NoClobber 'D:\Private\selection-index.json'` 保存到新文件。索引仅含会话和消息编号、UTC 时间、版本、条数、写入标记和文件指纹，仍应保存在私有目录。它可交给 codex-memory-kit 的 `preview-selfdiff --index` 核查来源。
+
 使用本地新版源码。在会话原文中，展开每条本人发言的“消息标识与原始记录”，复制“SelfDiff 选取参数”。只在有时间的当前版本上显示。下面的路径和编号均为示例，在仓库外选择自己的私有目录。
 
 ```powershell

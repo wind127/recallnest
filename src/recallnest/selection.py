@@ -1,5 +1,6 @@
 """Explicit, version-pinned excerpts for local SelfDiff imports."""
 from contextlib import closing
+from hashlib import sha256
 import json
 import re
 import sqlite3
@@ -10,7 +11,7 @@ from .models import utc_iso
 REFERENCE = re.compile(r"([0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12})@([1-9][0-9]{0,9})")
 
 
-def select_for_selfdiff(data_dir, references, output=None):
+def select_for_selfdiff(data_dir, references, output=None, expected=None):
     if not 1 <= len(references) <= 50:
         raise ValueError("Select 1 to 50 message references")
     if output and output.suffix.lower() != ".json":
@@ -46,12 +47,19 @@ def select_for_selfdiff(data_dir, references, output=None):
     except sqlite3.Error:
         raise ValueError("Cannot read the selected RecallNest archive") from None
 
+    # Hash the exact UTF-8 bytes we write, including on Windows.
+    payload = {"format": "recallnest.selection.v1", "messages": messages}
+    raw = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+    digest = sha256(raw).hexdigest()
+    if expected is not None and expected != digest:
+        raise ValueError("Selection does not match the expected SHA-256. Preview again before exporting.")
     if output:
-        payload = {"format": "recallnest.selection.v1", "messages": messages}
-        with output.open("x", encoding="utf-8") as stream:
-            json.dump(payload, stream, ensure_ascii=False, indent=2)
+        with output.open("xb") as stream:
+            stream.write(raw)
     return {
         "written": bool(output),
+        "selection_sha256": digest,
         "message_count": len(messages),
-        "messages": [{key: row[key] for key in ("message_id", "version", "timestamp")} for row in messages],
+        "messages": [{key: row[key] for key in ("conversation_id", "message_id", "version", "timestamp")}
+                     for row in messages],
     }
