@@ -147,6 +147,10 @@ export type ChatRequest = {
   client_turn_id: string;
 };
 export type SearchHit = BaseEntity & {
+  match_kind?: "phrase" | "tokens" | "semantic";
+  evidence_state?: "none" | "stale" | "mixed" | "current";
+  text_score?: number;
+  semantic_score?: number | null;
   entity_type: string;
   title: string;
   excerpt: string;

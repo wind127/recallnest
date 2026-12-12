@@ -3,6 +3,7 @@ import hashlib
 import json
 import math
 import re
+import unicodedata
 from .ai import AIError, finite_vector
 from .repository_entities import encode
 
@@ -25,6 +26,48 @@ def cosine(left, right):
         return max(-1.0, min(1.0, value)) if math.isfinite(value) else None
     except AIError:
         return None
+
+
+def searchable(value):
+    return isinstance(value, str) and any(
+        not ch.isspace() and unicodedata.category(ch) not in ("Cf", "Cc") for ch in value
+    )
+
+
+def fold(value):
+    # Preserve word separation across line wraps and full-width space.
+    return " ".join(unicodedata.normalize("NFKC", value).casefold().split())
+
+
+def source_excerpt(raw, needle):
+    """Return an unmodified span even if normalization expands a ligature."""
+    if len(raw) <= 1000 or not needle:
+        return raw[:1000]
+    offset = raw.find(needle)
+    if offset < 0:
+        index = fold(raw).find(needle)
+        if index < 0:
+            return raw[:1000]
+        # Locate the normalized prefix without persisting a second copy of the text.
+        lo, hi = 0, len(raw)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            if len(fold(raw[:mid])) <= index:
+                lo = mid + 1
+            else:
+                hi = mid
+        offset = max(0, lo - 1)
+    start = max(0, min(offset - 150, len(raw) - 1000))
+    return raw[start:start + 1000]
+
+
+def evidence_state(rows):
+    if not rows:
+        return "none"
+    count = sum(bool(item.get("stale")) for item in rows)
+    if count == len(rows):
+        return "stale"
+    return "mixed" if count else "current"
 
 
 class SearchService:
@@ -68,10 +111,13 @@ class SearchService:
         return sorted(result, key=lambda doc: (doc["entity_type"], doc["id"]))
 
     def search(self, q, *, limit=20, semantic=False, **filters):
-        if not q.strip() or len(q) > 2000 or not 1 <= limit <= 50:
+        if not searchable(q) or len(q) > 2000 or not 1 <= limit <= 50:
             raise ValueError("Search requires a non-empty query up to 2000 characters and limit from 1 to 50")
         docs = self.documents(**filters)
-        query = q.casefold()
+        query = fold(q)
+        tokens = set(re.findall(r"[a-z0-9_]{2,}", query))
+        for run in re.findall(r"[\u3400-\u9fff]+", query):
+            tokens.update(run[i:i + 2] for i in range(len(run) - 1))
         vectors, query_vector, mode, warning = {}, None, "text", None
         if semantic:
             try:
@@ -86,14 +132,11 @@ class SearchService:
                 warning = {"error_kind": error.kind, "detail": error.message}
         ranked = []
         for doc in docs:
-            text = doc["text"].casefold()
-            text_score = min(1.0, 0.6 + min(text.count(query), 8) * 0.05) if query in text else 0.0
-            if text_score == 0:
-                tokens = set(re.findall(r"[a-z0-9_]{2,}", query))
-                for run in re.findall(r"[\u3400-\u9fff]+", query):
-                    tokens.update(run[i:i + 2] for i in range(len(run) - 1))
-                if tokens:
-                    text_score = 0.5 * sum(token in text for token in tokens) / len(tokens)
+            text = fold(doc["text"])
+            phrase = query in text
+            matched = [] if phrase else sorted(token for token in tokens if token in text)
+            text_score = min(1.0, 0.6 + min(text.count(query), 8) * 0.05) if phrase else (
+                0.5 * len(matched) / len(tokens) if tokens else 0.0)
             semantic_score = None
             vector = vectors.get((doc["entity_type"], doc["id"]))
             if query_vector is not None and vector and vector["content_hash"] == doc["content_hash"]:
@@ -104,12 +147,22 @@ class SearchService:
             if text_score == 0 and (semantic_score is None or semantic_score <= 0):
                 continue
             score = min(1.0, text_score * 0.7 + max(0.0, semantic_score or 0) * 0.3) if mode == "hybrid" else text_score
-            ranked.append({"id": doc["id"], "entity_type": doc["entity_type"], "title": doc["title"], "excerpt": doc["text"][:1000],
+            state = evidence_state(doc["evidence"])
+            if state == "stale":
+                score *= 0.65
+            ranked.append({"id": doc["id"], "entity_type": doc["entity_type"], "title": doc["title"],
+                "match_kind": "phrase" if phrase else "tokens" if matched else "semantic",
+                "evidence_state": state, "_body": doc["text"], "_needle": query if phrase else max(matched, key=len, default=""),
                 "source": doc["source"], "project_id": doc["project_id"], "type": doc["type"], "tags": doc["tags"],
                 "created_at": doc["created_at"], "evidence": doc["evidence"], "score": round(score, 6),
                 "text_score": round(text_score, 6), "semantic_score": round(semantic_score, 6) if semantic_score is not None else None})
         ranked.sort(key=lambda item: (-item["score"], item["entity_type"], item["id"]))
-        return {"items": ranked[:limit], "mode": mode, "warning": warning}
+        items = ranked[:limit]
+        for hit in items:
+            hit["excerpt"] = source_excerpt(hit.pop("_body"), hit.pop("_needle"))
+            if hit["entity_type"] == "message" and hit["evidence"]:
+                hit["evidence"] = [dict(hit["evidence"][0], quote=hit["excerpt"][:500])]
+        return {"items": items, "mode": mode, "warning": warning}
 
     def reindex(self):
         docs, ai = self.documents(), self.ai_factory()

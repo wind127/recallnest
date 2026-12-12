@@ -89,6 +89,19 @@ export function Search({
                   <Timestamp value={hit.created_at} />
                 </p>
                 <p className="excerpt">{hit.excerpt}</p>
+                {hit.match_kind && (
+                  <details>
+                    <summary>
+                      {{phrase: "完整短语", tokens: "部分词项", semantic: "语义相似"}[hit.match_kind]}
+                      {" · "}
+                      {{current: "引用可用", stale: "全部引用过期，已降低排序", mixed: "部分引用过期", none: "无消息引用"}[hit.evidence_state ?? "none"]}
+                    </summary>
+                    <p className="meta">
+                      文字 {hit.text_score?.toFixed(2)} · 语义 {hit.semantic_score?.toFixed(2) ?? "未参与"} · 排序分 {hit.score.toFixed(2)}
+                    </p>
+                    <p>分数用于排序。请打开原文核对内容，过期引用须重新确认。</p>
+                  </details>
+                )}
               </div>
               {hit.evidence.length > 0 && (
                 <EvidenceRail evidence={hit.evidence} />
