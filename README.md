@@ -1,35 +1,14 @@
 # RecallNest · 知巢
 
-[![CI](https://github.com/wind127/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/wind127/recallnest/actions/workflows/ci.yml)
+**还记得 AI 讲过「事务回滚」，却忘了在哪次对话里？**
 
-把 AI 会话留下来，变成能查阅、能复习、有原文依据的知识与个人记忆。
+把 ChatGPT 和 Codex 的对话连同 Markdown 笔记存进一个本地档案。在知巢搜「事务」，从知识条目点回当时的原话，再做成一张下次能复习的卡片。只有你确认过且仍有效的个人记忆才会用于后续回答。
 
-[English](README.en.md) · [Codex 接入](docs/codex.md) · [导入说明](docs/imports.md) · [记忆与复习](docs/memory-and-review.md) · [模型设置](docs/models.md) · [CLI / MCP](docs/integrations.md) · [部署](docs/deployment.md) · [API](docs/api-contract.md)
+[试用合成示例](#本地启动) · [接入 Codex](docs/codex.md) · [支持的导入格式](docs/imports.md) · [English](README.en.md)
 
-RecallNest 是本地运行的单用户应用。原始会话、项目、知识、复习记录和记忆保存在 SQLite 中；可选择连接 OpenAI 兼容模型，用于整理和问答。没有模型也可以导入、搜索、手动整理和复习。
+![知巢的知识页并排显示事务与原子性笔记、带版本的来源证据和原消息入口](docs/images/knowledge.png)
 
-**推荐：Codex 负责整理，RecallNest 负责沉淀。** 安装配套技能与 MCP 后，直接使用 Codex 当前账号的模型和额度，无需额外 API Key，也不读取或复制 Codex 登录 token。网页用于查阅、复习和确认记忆。[完整接入步骤](docs/codex.md)
-
-[离线评测与复跑方法](evals/QUALITY.md)覆盖按版本导出手选摘录，使用合成样例。
-
-## 核对搜索命中和记忆来源
-
-在全局搜索中输入短语，展开结果下方的命中原因，查看文字分、可选的语义分及引用状态。全角字符和连续空白会归一化，摘录保留原文。长消息的证据卡也会围绕命中位置截取原文，最多显示 500 个字符。可点「查看原始消息」阅读上下文。全部证据过期时排序分乘以 0.65，仍可打开查看。文字检索无需模型，语义分只在已有相应配置和可用向量时参与。分数不能证明内容属实。
-
-在「我的记忆」勾选「只看待确认、引用过期或已到期的记忆」，对照同项目、同类别、同名主题的生效记忆，再选择确认、拒绝或使其过期。系统不会根据同名主题自动合并记忆。
-
-![合成数据的检索解释与原文入口](docs/search-trace.png)
-
-## 四个使用场景
-
-- **整理历史**：导入 ChatGPT 导出 JSON/ZIP、Codex JSONL、统一 JSON 或 Markdown。保留原文、会话分支和消息版本，重复导入按稳定 ID 去重。
-- **持续积累**：应用内对话自动归档并排队整理；显式配置的 Codex 目录支持持续采集；其他工具可以通过 REST/MCP 提交资料。
-- **查阅与复习**：按来源、项目、标签、类型和日期查找，收藏知识，跳回原文证据，使用到期复习卡片。
-- **逐步了解你**：把偏好、背景、目标、状态与约束整理为记忆候选。你确认、纠正或替代后，AI 在后续回答中使用相关有效记忆，并展示上下文来源。
-
-![知识查阅与原文证据](docs/images/knowledge.png)
-
-截图使用合成会话与固定的模型测试响应，展示知识、原文引用和来源版本。另见[复习完成与调度界面](docs/images/review.png)，不代表真实模型的整理质量评测。
+*截图来自合成会话和固定的模型测试响应。[看检索过程](docs/search-trace.png) · [看复习记录](docs/images/review.png)*
 
 ## 本地启动
 
@@ -43,13 +22,26 @@ cd web
 npm ci
 npm run build
 cd ..
-uv run --locked python scripts/install_codex.py
 uv run --locked recallnest serve --no-ai
 ```
 
-打开 <http://127.0.0.1:8787>。首次打开可以导入自己的文件，也可以选择载入明确标注的合成示例；不会自动读取你的历史目录。
+打开 <http://127.0.0.1:8787>，选择「载入明确标记的合成示例」。首次启动不会扫描历史目录。无需模型、密钥或 Codex，就可以试这三步。
 
-接入需要已安装 Codex CLI。脚本安装用户级 `$recallnest` 技能并注册仅本地读写的 MCP；重启 Codex 后输入「用 $recallnest 整理待处理会话」。持续采集只负责归档，整理在 Codex 中执行，不是关闭 Codex 后自动运行。
+1. 搜索「事务」，点「查看原始消息」，核对示例里的 SQLite 练习。
+2. 打开「复习」，试答「每天计划复习多久？」，揭示答案后记录掌握程度。
+3. 到「我的记忆」查看学习偏好，核对引用，再决定是否确认。
+
+以上内容来自[内置示例](src/recallnest/demo.py)，与截图中的测试资料略有不同。
+
+## 可选接入 Codex
+
+要让 Codex 生成知识、复习卡和记忆候选，在仓库根目录另开终端。先查阅[接入说明](docs/codex.md)，再运行安装命令。
+
+```sh
+uv run --locked python scripts/install_codex.py
+```
+
+接入需要 Codex CLI。脚本会安装用户级 `$recallnest` 技能并注册仅本地读写的 MCP。重启 Codex 后输入「用 $recallnest 整理待处理会话」。整理使用现有的 Codex 账号和额度，无需额外 API Key，安装脚本不会复制登录令牌。关闭 Codex 后，持续采集只负责归档。
 
 开发界面使用 `web/` 下的 `npm run dev`，API 使用上述启动命令。Vite 将 `/api` 转发到本地服务。
 
@@ -58,6 +50,23 @@ uv run --locked recallnest serve --no-ai
 ```text
 请按 https://github.com/wind127/recallnest 的 docs/codex.md 安装接入，配置技能和 MCP，以 --no-ai 启动网页。使用 Codex 现有额度，无需额外 API Key。保留已有数据，验证后给出访问地址和重启提示。
 ```
+
+## 核对搜索命中和记忆来源
+
+在全局搜索中输入短语，展开结果下方的命中原因，查看文字分、可选的语义分及引用状态。全角字符和连续空白会归一化，摘录保留原文。长消息的证据卡也会围绕命中位置截取原文，最多显示 500 个字符。可点「查看原始消息」阅读上下文。全部证据过期时排序分乘以 0.65，仍可打开查看。文字检索无需模型，语义分只在已有相应配置和可用向量时参与。分数不能证明内容属实。
+
+在「我的记忆」勾选「只看待确认、引用过期或已到期的记忆」，对照同项目、同类别、同名主题的生效记忆，再选择确认、拒绝或使其过期。系统不会根据同名主题自动合并记忆。
+
+[查看搜索结果如何解释命中原因](docs/search-trace.png)
+
+## 四个使用场景
+
+- **整理历史**：导入 ChatGPT 导出 JSON/ZIP、Codex JSONL、统一 JSON 或 Markdown。保留原文、会话分支和消息版本，重复导入按稳定 ID 去重。
+- **持续积累**：应用内对话自动归档并排队整理；显式配置的 Codex 目录支持持续采集；其他工具可以通过 REST/MCP 提交资料。
+- **查阅与复习**：按来源、项目、标签、类型和日期查找，收藏知识，跳回原文证据，使用到期复习卡片。
+- **逐步了解你**：把偏好、背景、目标、状态与约束整理为记忆候选。你确认、纠正或替代后，AI 在后续回答中使用相关有效记忆，并展示上下文来源。
+
+[查看复习完成与调度界面](docs/images/review.png) · [导入说明](docs/imports.md) · [记忆与复习](docs/memory-and-review.md) · [模型设置](docs/models.md)
 
 ## 模型与数据
 
@@ -128,6 +137,10 @@ python -m recallnest export-selfdiff --data-dir $archive --message $first --mess
 - 默认监听回环地址，面向本地单用户。没有面向公网的账户与认证系统。
 
 ## 开发与参考
+
+[![CI](https://github.com/wind127/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/wind127/recallnest/actions/workflows/ci.yml)
+
+[部署](docs/deployment.md) · [CLI / MCP](docs/integrations.md) · [API](docs/api-contract.md) · [离线评测与复跑方法](evals/QUALITY.md)
 
 ```sh
 uv run pytest -q

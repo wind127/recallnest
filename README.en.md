@@ -1,25 +1,14 @@
 # RecallNest
 
-[![CI](https://github.com/wind127/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/wind127/recallnest/actions/workflows/ci.yml)
+**You remember the explanation of a database rollback. Was it in ChatGPT, Codex or your notes?**
 
-Keep your AI conversations as searchable knowledge, review material, project records, and personal memory with traceable sources.
+RecallNest puts those conversations and Markdown files in a local, searchable archive. Follow a note back to the exact message, turn it into a review card and decide which preferences belong in future answers.
 
-[中文](README.md) · [Codex setup](docs/codex.md) · [Imports](docs/imports.md) · [Models](docs/models.md) · [CLI / MCP](docs/integrations.md) · [Deployment](docs/deployment.md) · [API contract](docs/api-contract.md)
+[Try the demo](#run-locally) · [Connect Codex](docs/codex.md) · [Import formats](docs/imports.md) · [中文](README.md)
 
-RecallNest is a local, single-user application with a React workbench, FastAPI service, and SQLite archive. An optional OpenAI-compatible provider handles consolidation and chat. Import, text search, manual editing, and review also work without a model.
+![A synthetic note about database transactions beside a versioned quote and a link to the source](docs/images/knowledge.png)
 
-**Recommended: Codex organizes; RecallNest stores.** The bundled skill and MCP workflow use your existing Codex model/account, with no additional model API key and no copied login token. The web UI provides lookup, review and human memory confirmation. See [Codex setup](docs/codex.md).
-
-## What it does
-
-- Imports ChatGPT JSON/ZIP exports, Codex JSONL, normalized JSON, and Markdown. Preserves branches, raw records, and message versions with stable-ID replay handling.
-- Archives in-app chat, captures an explicitly configured Codex directory, and accepts submissions through REST/MCP.
-- Provides knowledge search, source citations, project grouping, favorites, and scheduled review cards.
-- Builds memory candidates for preferences, background, goals, state, and constraints. You confirm, edit, reject, expire, or supersede them before active confirmed memories inform future answers.
-
-![Knowledge with source evidence](docs/images/knowledge.png)
-
-Screenshots use synthetic conversations and fixed provider test responses. They show source citations and versions; see the [review and scheduling view](docs/images/review.png). They are not a benchmark of real model quality.
+*Screenshots use synthetic conversations and fixed test responses. [See the search results](docs/search-trace.png) or [view the review schedule](docs/images/review.png).*
 
 ## Run locally
 
@@ -33,11 +22,24 @@ cd web
 npm ci
 npm run build
 cd ..
-uv run --locked python scripts/install_codex.py
 uv run --locked recallnest serve --no-ai
 ```
 
-Open <http://127.0.0.1:8787>. Import your files or explicitly load the labeled synthetic demo. RecallNest does not scan your history directories on first launch.
+Open <http://127.0.0.1:8787> and choose **载入明确标记的合成示例**. The interface is in Simplified Chinese. You can explore the [built-in demo data](src/recallnest/demo.py) without Codex, a model or an API key. The screenshots above use a separate test dataset.
+
+1. Search for `事务` (transaction). Select **查看原始消息** to read the SQLite exercise in context.
+2. Open **复习** to answer a question about the daily study plan and rate your recall.
+3. Open **我的记忆** to check the source of a suggested preference before confirming it.
+
+RecallNest does not scan your history directories on first launch. Import, text search, editing and review are available without a model.
+
+## Optional Codex integration
+
+To have Codex organize material using your existing account and allowance, review the [setup guide](docs/codex.md), then open a second terminal at the repository root.
+
+```sh
+uv run --locked python scripts/install_codex.py
+```
 
 Setup requires the Codex CLI. It installs the user-level `$recallnest` skill and registers a local-only MCP server. Restart Codex, then ask it to organize the authorized backlog with `$recallnest`. Capture archives text; consolidation runs in Codex, not automatically after Codex closes.
 
@@ -48,6 +50,13 @@ For frontend development, run `npm run dev` inside `web/` alongside the API serv
 ```text
 Install and connect https://github.com/wind127/recallnest using docs/codex.md. Set up the skill and MCP, and start the UI with --no-ai. Codex organizes using my existing allowance; RecallNest stores locally without an extra API key. Preserve existing data, verify the integration, and report the URL and restart instructions.
 ```
+
+## What it does
+
+- Imports ChatGPT JSON/ZIP exports, Codex JSONL, normalized JSON, and Markdown. Preserves branches, raw records, and message versions with stable-ID replay handling.
+- Archives in-app chat, captures an explicitly configured Codex directory, and accepts submissions through REST/MCP.
+- Provides knowledge search, source citations, project grouping, favorites, and scheduled review cards.
+- Builds memory candidates for preferences, background, goals, state, and constraints. You confirm, edit, reject, expire, or supersede them before active confirmed memories inform future answers.
 
 ## Models and storage
 
@@ -89,6 +98,10 @@ ChatGPT is supported through exports and explicit submissions; automatic web cap
 Full JSON export preserves source versions, citations, and entity history; Markdown export is a readable text view. This release has no full archive restore endpoint, so back up the data directory for migration. The service binds loopback by default and has no public multi-user authentication.
 
 ## Development
+
+[![CI](https://github.com/wind127/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/wind127/recallnest/actions/workflows/ci.yml)
+
+[Models](docs/models.md) · [CLI / MCP](docs/integrations.md) · [Deployment](docs/deployment.md) · [API contract](docs/api-contract.md)
 
 ```sh
 uv run pytest -q
