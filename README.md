@@ -1,37 +1,42 @@
 # RecallNest · 知巢
 
-**还记得 AI 讲过「事务回滚」，却忘了在哪次对话里？**
+**上次讲「事务」的那段话，藏在哪个对话里？**
 
-把 ChatGPT 和 Codex 的对话连同 Markdown 笔记存进一个本地档案。在知巢搜「事务」，从知识条目点回当时的原话，再做成一张下次能复习的卡片。只有你确认过且仍有效的个人记忆才会用于后续回答。
+如果你在 ChatGPT 上学概念、在 Codex 里做练习，又把笔记写进 Markdown，把这些资料导入知巢，就能在本机一次搜完。查到一条笔记，点开引用核对原话，再做成复习卡。
 
-[试用合成示例](#本地启动) · [接入 Codex](docs/codex.md) · [支持的导入格式](docs/imports.md) · [English](README.en.md)
+[一键部署](#一键部署-prompt) · [本地启动](#本地启动) · [可选接入 Codex](#可选接入-codex) · [导入格式](docs/imports.md) · [English](README.en.md)
 
-![知巢的知识页并排显示事务与原子性笔记、带版本的来源证据和原消息入口](docs/images/knowledge.png)
+[![在知巢搜「事务」，同时找到「事务与原子性」笔记和原始消息，右侧可核对引文版本](docs/search-trace.png)](docs/images/knowledge.png)
 
-*截图来自合成会话和固定的模型测试响应。[看检索过程](docs/search-trace.png) · [看复习记录](docs/images/review.png)*
+**一个词，两条结果。** 上面是整理后的知识，下面是原始消息。截图使用合成测试资料和固定模型响应。[打开笔记](docs/images/knowledge.png) · [看复习卡](docs/images/review.png)
+
+## 一键部署 Prompt
+
+复制给能操作本机终端的 AI 助手。试用无需模型、密钥或 Codex。
+
+```text
+本机部署 https://github.com/wind127/recallnest，用 --no-ai 和新数据目录启动，仅载入合成示例，确认「事务」能搜到 SQLite 后给我地址。
+```
 
 ## 本地启动
 
-需要 Python 3.10+、[uv](https://docs.astral.sh/uv/)、Node.js 22.12+ 与 npm。
+需要 Git、Python 3.10+、[uv](https://docs.astral.sh/uv/)、Node.js 22.12+ 和 npm。下方会在仓库旁新建 `recallnest-demo`。已有同名目录时，请换一个新名字。
 
 ```sh
 git clone https://github.com/wind127/recallnest.git
 cd recallnest
-uv sync --locked
-cd web
-npm ci
-npm run build
-cd ..
-uv run --locked recallnest serve --no-ai
+npm --prefix web ci
+npm --prefix web run build
+uv run --locked recallnest serve --no-ai --data-dir ../recallnest-demo
 ```
 
-打开 <http://127.0.0.1:8787>，选择「载入明确标记的合成示例」。首次启动不会扫描历史目录。无需模型、密钥或 Codex，就可以试这三步。
+打开 <http://127.0.0.1:8787>，选择 **载入明确标记的合成示例**。首次启动不会扫描历史目录。[内置示例](src/recallnest/demo.py)与上图测试资料略有不同。
 
-1. 搜索「事务」，点「查看原始消息」，核对示例里的 SQLite 练习。
+1. 搜「事务」，点「查看原始消息」→「查看完整对话」，就能看到 SQLite 练习里的「失败时应回滚」。
 2. 打开「复习」，试答「每天计划复习多久？」，揭示答案后记录掌握程度。
-3. 到「我的记忆」查看学习偏好，核对引用，再决定是否确认。
+3. 到「我的记忆」核对引用，再决定是否确认这条学习偏好。
 
-以上内容来自[内置示例](src/recallnest/demo.py)，与截图中的测试资料略有不同。
+按 `Ctrl+C` 停止。下次只需重跑最后一行。准备使用自己的资料时，改用 `uv run --locked recallnest serve --no-ai`，默认打开 `~/.recallnest`，与演示分开。
 
 ## 可选接入 Codex
 
@@ -44,12 +49,6 @@ uv run --locked python scripts/install_codex.py
 接入需要 Codex CLI。脚本会安装用户级 `$recallnest` 技能并注册仅本地读写的 MCP。重启 Codex 后输入「用 $recallnest 整理待处理会话」。整理使用现有的 Codex 账号和额度，无需额外 API Key，安装脚本不会复制登录令牌。关闭 Codex 后，持续采集只负责归档。
 
 开发界面使用 `web/` 下的 `npm run dev`，API 使用上述启动命令。Vite 将 `/api` 转发到本地服务。
-
-### 安装部署 Prompt
-
-```text
-请按 https://github.com/wind127/recallnest 的 docs/codex.md 安装接入，配置技能和 MCP，以 --no-ai 启动网页。使用 Codex 现有额度，无需额外 API Key。保留已有数据，验证后给出访问地址和重启提示。
-```
 
 ## 核对搜索命中和记忆来源
 
