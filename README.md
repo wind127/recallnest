@@ -12,31 +12,37 @@
 
 ## 一键部署 Prompt
 
-复制给能操作本机终端的 AI 助手。试用无需模型、密钥或 Codex。
+复制给能操作本机终端的 AI 助手。本机导入、检索和复习无需模型或密钥。
 
 ```text
-本机部署 https://github.com/wind127/recallnest，用 --no-ai 和新数据目录启动，仅载入合成示例，确认「事务」能搜到 SQLite 后给我地址。
+按 https://github.com/wind127/recallnest 的 README「本地启动」部署个人档案，沿用配置，只问缺项，用我选定的资料验证检索。
 ```
 
 ## 本地启动
 
-需要 Git、Python 3.10+、[uv](https://docs.astral.sh/uv/)、Node.js 22.12+ 和 npm。下方会在仓库旁新建 `recallnest-demo`。已有同名目录时，请换一个新名字。
+需要 Git、Python 3.10+、[uv](https://docs.astral.sh/uv/)、Node.js 22.12+ 和 npm。复用已有安装和数据目录（`RECALLNEST_DATA_DIR`，默认 `~/.recallnest`）。首次安装在固定位置运行以下命令。
 
 ```sh
 git clone https://github.com/wind127/recallnest.git
 cd recallnest
 npm --prefix web ci
 npm --prefix web run build
-uv run --locked recallnest serve --no-ai --data-dir ../recallnest-demo
+uv run --locked recallnest serve --no-ai
 ```
 
-打开 <http://127.0.0.1:8787>，选择 **载入明确标记的合成示例**。首次启动不会扫描历史目录。[内置示例](src/recallnest/demo.py)与上图测试资料略有不同。
+1. 打开 <http://127.0.0.1:8787>。已有资料可直接检索。首次使用只导入本人选定的[文件](docs/imports.md)，在「导入对话」预览并确认数量。未指定时提示选择文件，不扫描聊天目录。
+2. 搜索已获准资料里的一个短语，点「查看原始消息」核对来源。重启后应能查到同一条记录。交付网址、资料目录和重启命令。按 `Ctrl+C` 停止，下次在安装目录重跑最后一行。
+3. `--no-ai` 禁用网页模型调用。如需 AI 整理，只启用获准的 [Codex](#可选接入-codex) 或[独立模型](#模型与数据)之一。沿用设置，缺少模型地址、名称或必需的密钥时才提示在本机补齐。连接助手、发送所选内容或产生费用前须明确授权，密钥不要发到对话中。
 
-1. 搜「事务」，点「查看原始消息」→「查看完整对话」，就能看到 SQLite 练习里的「失败时应回滚」。
-2. 打开「复习」，试答「每天计划复习多久？」，揭示答案后记录掌握程度。
-3. 到「我的记忆」核对引用，再决定是否确认这条学习偏好。
+<details>
+<summary>可选演示 · 使用独立空目录</summary>
 
-按 `Ctrl+C` 停止。下次只需重跑最后一行。准备使用自己的资料时，改用 `uv run --locked recallnest serve --no-ai`，默认打开 `~/.recallnest`，与演示分开。
+停止个人服务后运行 `uv run --locked recallnest serve --no-ai --data-dir ../recallnest-demo`，已有同名目录时换个新名字。在同一网址选择「载入明确标记的合成示例」。[内置示例](src/recallnest/demo.py)与上图测试资料略有不同。
+
+- 搜「事务」，点「查看原始消息」→「查看完整对话」，查看 SQLite 练习里的「失败时应回滚」。
+- 打开「复习」，试答「每天计划复习多久？」，到「我的记忆」核对引用，再决定是否确认这条学习偏好。
+
+</details>
 
 ## 可选接入 Codex
 

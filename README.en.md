@@ -12,31 +12,37 @@ If you study in ChatGPT, practice in Codex and take notes in Markdown, import al
 
 ## One-click setup prompt
 
-Paste into an assistant with local terminal access. The demo runs without a model, API key or Codex.
+Paste into an assistant with local terminal access. Import, search and review work without a model key.
 
 ```text
-Run https://github.com/wind127/recallnest locally with --no-ai and a fresh data folder. Load only the demo, verify 事务 finds SQLite and give me the URL.
+Follow “Run locally” in https://github.com/wind127/recallnest README.en.md. Ask only for missing inputs and verify search on selected files.
 ```
 
 ## Run locally
 
-Use Git, Python 3.10+, [uv](https://docs.astral.sh/uv/), Node.js 22.12+ and npm. Pick a new folder name for the demo if `recallnest-demo` already exists next to the checkout.
+Use Git, Python 3.10+, [uv](https://docs.astral.sh/uv/), Node.js 22.12+ and npm. Reuse the existing installation and private data folder (`RECALLNEST_DATA_DIR`, otherwise `~/.recallnest`). For a fresh installation, run these commands in a stable location.
 
 ```sh
 git clone https://github.com/wind127/recallnest.git
 cd recallnest
 npm --prefix web ci
 npm --prefix web run build
-uv run --locked recallnest serve --no-ai --data-dir ../recallnest-demo
+uv run --locked recallnest serve --no-ai
 ```
 
-Open <http://127.0.0.1:8787> and choose **载入明确标记的合成示例**. The Chinese UI uses a [built-in demo](src/recallnest/demo.py) that differs slightly from the screenshot. First launch skips history scans.
+1. Open <http://127.0.0.1:8787>. Search an existing archive or choose **导入对话** to preview and confirm a [selected file](docs/imports.md). If no source was specified, ask for one. Skip history scans.
+2. Search for a phrase in the approved material. Choose **查看原始消息** to check the source. Verify the record remains searchable after restart. Report the URL, storage path and restart command. Stop with `Ctrl+C` and rerun the last line in the same folder.
+3. The `--no-ai` flag disables model calls by the web service. For AI organization, use either [Codex](#optional-codex-integration) or a [separate provider](#models-and-storage) with explicit approval. Ask only for missing endpoints, models or required keys. Enter secrets locally, outside chat. Obtain permission before connecting an assistant, sending material or incurring charges.
 
-1. Search for `事务` (transaction). Select **查看原始消息 → 查看完整对话** to read the SQLite exercise and the reply about rolling back on failure.
-2. Open **复习** to answer a question about the daily study plan and rate your recall.
-3. Open **我的记忆** to check the source of a suggested preference before confirming it.
+<details>
+<summary>Optional demo in a separate empty folder</summary>
 
-Use `Ctrl+C` to stop and repeat the last command to restart. To use your own archive, run `uv run --locked recallnest serve --no-ai` instead. It defaults to `~/.recallnest`, separate from the demo.
+Stop the personal service and run `uv run --locked recallnest serve --no-ai --data-dir ../recallnest-demo`. Pick a different name if that folder exists. At the same URL, select **载入明确标记的合成示例**. The [built-in demo](src/recallnest/demo.py) differs slightly from the screenshot.
+
+- Search for `事务` (transaction). Choose **查看原始消息 → 查看完整对话** to see the SQLite exercise and the reply about rollback.
+- Open **复习** for a study question or **我的记忆** to check the source of a suggested preference before confirming it.
+
+</details>
 
 ## Optional Codex integration
 
