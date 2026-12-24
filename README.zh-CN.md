@@ -1,8 +1,10 @@
 # RecallNest · 知巢
 
+[English](README.md) · **简体中文** · [一键部署](#一键部署-prompt) · [本地启动](#本地启动) · [可选接入 Codex](#可选接入-codex) · [导入格式](docs/imports.md)
+
 **上次讲「事务」的那段话，藏在哪个对话里？**
 
-[English](README.md) · [一键部署](#一键部署-prompt) · [本地启动](#本地启动) · [可选接入 Codex](#可选接入-codex) · [导入格式](docs/imports.md)
+[![本地优先](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square)](#边界) [![Python + MCP](https://img.shields.io/badge/stack-Python%203.10%2B%20%7C%20MCP-3265bc?style=flat-square)](#本地启动) [![MIT](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![CI](https://github.com/wind127/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/wind127/recallnest/actions/workflows/ci.yml)
 
 如果你在 ChatGPT 上学概念、在 Codex 里做练习，又把笔记写进 Markdown，把这些资料导入知巢，就能在本机一次搜完。查到一条笔记，点开引用核对原话，再做成复习卡。
 
@@ -142,8 +144,6 @@ python -m recallnest export-selfdiff --data-dir $archive --message $first --mess
 - 默认监听回环地址，面向本地单用户。没有面向公网的账户与认证系统。
 
 ## 开发与参考
-
-[![CI](https://github.com/wind127/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/wind127/recallnest/actions/workflows/ci.yml)
 
 [部署](docs/deployment.md) · [CLI / MCP](docs/integrations.md) · [API](docs/api-contract.md) · [离线评测与复跑方法](evals/QUALITY.md)
 
