@@ -51,18 +51,22 @@ export function Filters({
     ],
     paused: ["暂停状态", ["true", "false"]],
   };
+  const checkKeys = ["favorite", "unresolved", "semantic", "due"];
+  const inputFields = fields.filter(
+    (key) => key !== "dates" && !checkKeys.includes(key),
+  );
+  const toggles = fields.filter((key) => checkKeys.includes(key));
   return (
     <div className="filters">
-      <Field label="筛选文字">
-        <input
-          value={String(value.q || "")}
-          onChange={(e) => set("q", e.target.value)}
-          placeholder="标题、正文或关键词"
-        />
-      </Field>
-      {fields
-        .filter((key) => key !== "dates")
-        .map((key) =>
+      <div className="filters-grid">
+        <Field label="筛选文字">
+          <input
+            value={String(value.q || "")}
+            onChange={(e) => set("q", e.target.value)}
+            placeholder="标题、正文或关键词"
+          />
+        </Field>
+        {inputFields.map((key) =>
           key === "project_id" ? (
             <ProjectSelect
               all
@@ -84,25 +88,6 @@ export function Filters({
                 ))}
               </select>
             </Field>
-          ) : key === "favorite" ||
-            key === "unresolved" ||
-            key === "semantic" ||
-            key === "due" ? (
-            <label className="check" key={key}>
-              <input
-                type="checkbox"
-                checked={value[key] === true}
-                onChange={(e) => set(key, e.target.checked ? true : "")}
-              />
-              {
-                {
-                  favorite: "仅收藏",
-                  unresolved: "仅待解决",
-                  semantic: "语义混合搜索",
-                  due: "仅到期卡片",
-                }[key]
-              }
-            </label>
           ) : (
             <Field
               key={key}
@@ -117,25 +102,60 @@ export function Filters({
             </Field>
           ),
         )}
-      {fields.includes("dates") && (
-        <>
-          <Field label={`${dateKind}自（UTC）`}>
-            <input
-              type="date"
-              value={String(value.date_from || "")}
-              onChange={(e) => set("date_from", e.target.value)}
-            />
-          </Field>
-          <Field label={`${dateKind}至（UTC，含当天）`}>
-            <input
-              type="date"
-              value={String(value.date_to || "")}
-              onChange={(e) => set("date_to", e.target.value)}
-            />
-          </Field>
-        </>
+        {fields.includes("dates") && (
+          <div className="filters-dates">
+            <Field label={`${dateKind}自（UTC）`}>
+              <input
+                type="date"
+                value={String(value.date_from || "")}
+                onChange={(e) => set("date_from", e.target.value)}
+              />
+            </Field>
+            <Field label={`${dateKind}至（UTC，含当天）`}>
+              <input
+                type="date"
+                value={String(value.date_to || "")}
+                onChange={(e) => set("date_to", e.target.value)}
+              />
+            </Field>
+          </div>
+        )}
+        {toggles.length === 0 && (
+          <div className="filters-inline-action">
+            <button className="btn-clear-filters" onClick={() => onChange({})}>
+              清除筛选
+            </button>
+          </div>
+        )}
+      </div>
+      {toggles.length > 0 && (
+        <div className="filters-footer">
+          <div className="filters-toggles">
+            {toggles.map((key) => (
+              <label className="check" key={key}>
+                <input
+                  type="checkbox"
+                  checked={value[key] === true}
+                  onChange={(e) => set(key, e.target.checked ? true : "")}
+                />
+                <span>
+                  {
+                    {
+                      favorite: "仅收藏",
+                      unresolved: "仅待解决",
+                      semantic: "语义混合搜索",
+                      due: "仅到期卡片",
+                    }[key]
+                  }
+                </span>
+              </label>
+            ))}
+          </div>
+          <button className="btn-clear-filters" onClick={() => onChange({})}>
+            清除筛选
+          </button>
+        </div>
       )}
-      <button onClick={() => onChange({})}>清除筛选</button>
     </div>
   );
 }

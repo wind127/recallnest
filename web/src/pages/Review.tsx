@@ -10,16 +10,22 @@ import { Empty, History, Notice, Timestamp } from "../components/UI";
 
 function GradeHistory({ card }: { card: ReviewCard }) {
   return (
-    <>
+    <div className="grade-history-section">
       <h3>评分记录</h3>
       {card.grade_history?.length ? (
-        <ul>
+        <ul className="grade-history">
           {card.grade_history.map((event) => (
             <li key={event.id}>
-              {names[event.grade]} · <Timestamp value={event.reviewed_at} />
-              <br />
-              下次：
-              <Timestamp value={event.next_due_at} />
+              <span className={`chip chip-grade chip-grade-${event.grade}`}>
+                {names[event.grade]}
+              </span>
+              <span className="meta">
+                <Timestamp value={event.reviewed_at} />
+              </span>
+              <span className="meta grade-next">
+                下次：
+                <Timestamp value={event.next_due_at} />
+              </span>
             </li>
           ))}
         </ul>
@@ -27,7 +33,7 @@ function GradeHistory({ card }: { card: ReviewCard }) {
         <p className="meta">尚未评分</p>
       )}
       <History history={card.history} />
-    </>
+    </div>
   );
 }
 function GradeNotice({ card }: { card: ReviewCard }) {
@@ -155,7 +161,7 @@ export function Review({ initialId }: { initialId?: string } = {}) {
           />
           {card ? (
             <>
-              <div className="actions">
+              <div className="actions pane-toolbar">
                 <button onClick={() => setEditing("edit")}>编辑复习卡</button>
                 <button
                   disabled={action.busy}
@@ -180,44 +186,54 @@ export function Review({ initialId }: { initialId?: string } = {}) {
               </div>
               <div className="detail-with-evidence">
                 <article className="review-card">
-                  <p className="meta">
-                    下次复习：
-                    <Timestamp value={card.due_at} /> · 已评分{" "}
-                    {card.repetitions || 0} 次
-                  </p>
-                  <h2>{card.question}</h2>
-                  {card.paused && (
-                    <p className="warning">此卡已暂停，恢复后可以评分。</p>
-                  )}
-                  {revealed ? (
-                    <>
-                      <div className="answer">
-                        <SafeMarkdown
-                          text={card.answer || "此卡尚未填写答案。"}
-                        />
+                  <div className="review-stage">
+                    <p className="meta review-meta">
+                      <span>
+                        下次复习：
+                        <Timestamp value={card.due_at} />
+                      </span>
+                      <span aria-hidden="true">·</span>
+                      <span className="tabular">
+                        已评分 {card.repetitions || 0} 次
+                      </span>
+                    </p>
+                    <h2 className="review-question">{card.question}</h2>
+                    {card.paused && (
+                      <p className="warning">此卡已暂停，恢复后可以评分。</p>
+                    )}
+                    {revealed ? (
+                      <>
+                        <div className="answer">
+                          <SafeMarkdown
+                            text={card.answer || "此卡尚未填写答案。"}
+                          />
+                        </div>
+                        <div className="grade-actions">
+                          {(["again", "hard", "good", "easy"] as Grade[]).map(
+                            (value) => (
+                              <button
+                                key={value}
+                                className={`grade-btn grade-${value}`}
+                                disabled={action.busy || card.paused}
+                                onClick={() => grade(value)}
+                              >
+                                {names[value]}
+                              </button>
+                            ),
+                          )}
+                        </div>
+                      </>
+                    ) : (
+                      <div className="reveal-row">
+                        <button
+                          className="primary reveal-cta"
+                          onClick={() => setRevealed(true)}
+                        >
+                          显示答案
+                        </button>
                       </div>
-                      <div className="grade-actions">
-                        {(["again", "hard", "good", "easy"] as Grade[]).map(
-                          (value) => (
-                            <button
-                              key={value}
-                              disabled={action.busy || card.paused}
-                              onClick={() => grade(value)}
-                            >
-                              {names[value]}
-                            </button>
-                          ),
-                        )}
-                      </div>
-                    </>
-                  ) : (
-                    <button
-                      className="primary"
-                      onClick={() => setRevealed(true)}
-                    >
-                      显示答案
-                    </button>
-                  )}
+                    )}
+                  </div>
                   {feedback?.id === card.id && <GradeNotice card={feedback} />}
                   <GradeHistory card={card} />
                 </article>

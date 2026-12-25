@@ -156,20 +156,21 @@ export function Overview({
           <h2>下一次复习</h2>
           <Notice busy={reviews.busy} error={reviews.error} />
           {reviews.data?.items[0] ? (
-            <>
+            <div className="next-review-card">
               <h3>{reviews.data.items[0].question}</h3>
               <p className="meta">
                 到期：
                 <Timestamp value={reviews.data.items[0].due_at} />
               </p>
               <button
+                className="btn-accent-subtle"
                 onClick={() =>
                   go({ page: "review", id: reviews.data!.items[0].id })
                 }
               >
                 开始复习
               </button>
-            </>
+            </div>
           ) : (
             <p className="meta">当前没有到期卡片。</p>
           )}
@@ -203,70 +204,76 @@ export function Overview({
         )}
         <Notice error={jobs.error || action.error} busy={action.busy} />
         {progress && <p role="status">{progress}</p>}
-        {jobs.data?.items.map((job) => (
-          <div className="job-row" key={job.id}>
-            <div>
-              <strong>{jobNames[job.status] || job.status}</strong>
-              <p className="meta">
-                尝试 {job.attempts} 次 ·{" "}
-                <button
-                  className="text-button"
-                  onClick={() =>
-                    go({ page: "conversations", id: job.conversation_id })
-                  }
-                >
-                  来源对话
-                </button>
-              </p>
-              {job.error_kind && (
-                <p className="warning">
-                  {job.error_kind}：{job.error}
-                </p>
-              )}
-              {job.next_attempt_at && (
-                <p className="meta">
-                  下次自动尝试：
-                  <Timestamp value={job.next_attempt_at} />
-                </p>
-              )}
-              {job.disposition && (
-                <p className="meta">
-                  {(
-                    {
-                      extracted: "已由模型整理",
-                      codex: "已由 Codex 整理并保存",
-                      synthetic_skipped: "合成示例：未调用模型",
-                      superseded: "源资料已更新，结果已舍弃",
-                      no_new_text: "没有新的非空文本",
-                    } as Record<string, string>
-                  )[job.disposition] || job.disposition}
-                </p>
-              )}
-              {job.result && (
-                <p className="meta">
-                  知识 {job.result.knowledge} · 记忆 {job.result.memories} ·
-                  复习 {job.result.reviews} · 处理消息{" "}
-                  {job.result.processed_messages}
-                </p>
-              )}
-            </div>
-            <div className="actions">
-              {!codexMode && job.status === "queued" && (
-                <button disabled={action.busy} onClick={() => operate(job)}>
-                  运行整理
-                </button>
-              )}
-              {!codexMode && job.status === "failed" && (
-                <button
-                  disabled={action.busy}
-                  onClick={() => operate(job, true)}
-                >
-                  重试整理
-                </button>
-              )}
-            </div>
+        {jobs.data && jobs.data.items.length > 0 && (
+          <div className="jobs-list">
+            {jobs.data.items.map((job) => (
+              <div className="job-row" key={job.id}>
+                <div>
+                  <strong className={`chip chip-job-${job.status}`}>
+                    {jobNames[job.status] || job.status}
+                  </strong>
+                  <p className="meta">
+                    尝试 {job.attempts} 次 ·{" "}
+                    <button
+                      className="text-button"
+                      onClick={() =>
+                        go({ page: "conversations", id: job.conversation_id })
+                      }
+                    >
+                      来源对话
+                    </button>
+                  </p>
+                  {job.error_kind && (
+                    <p className="warning">
+                      {job.error_kind}：{job.error}
+                    </p>
+                  )}
+                  {job.next_attempt_at && (
+                    <p className="meta">
+                      下次自动尝试：
+                      <Timestamp value={job.next_attempt_at} />
+                    </p>
+                  )}
+                  {job.disposition && (
+                    <p className="meta">
+                      {(
+                        {
+                          extracted: "已由模型整理",
+                          codex: "已由 Codex 整理并保存",
+                          synthetic_skipped: "合成示例：未调用模型",
+                          superseded: "源资料已更新，结果已舍弃",
+                          no_new_text: "没有新的非空文本",
+                        } as Record<string, string>
+                      )[job.disposition] || job.disposition}
+                    </p>
+                  )}
+                  {job.result && (
+                    <p className="meta tabular">
+                      知识 {job.result.knowledge} · 记忆 {job.result.memories} ·
+                      复习 {job.result.reviews} · 处理消息{" "}
+                      {job.result.processed_messages}
+                    </p>
+                  )}
+                </div>
+                <div className="actions">
+                  {!codexMode && job.status === "queued" && (
+                    <button disabled={action.busy} onClick={() => operate(job)}>
+                      运行整理
+                    </button>
+                  )}
+                  {!codexMode && job.status === "failed" && (
+                    <button
+                      disabled={action.busy}
+                      onClick={() => operate(job, true)}
+                    >
+                      重试整理
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
           </div>
-        ))}
+        )}
         {jobs.data && !jobs.data.items.length && (
           <p className="meta">暂无整理任务。</p>
         )}

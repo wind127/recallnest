@@ -15,14 +15,71 @@ import { Projects } from "./pages/Projects";
 import { Review } from "./pages/Review";
 import { Memories } from "./pages/Memories";
 import { Search } from "./pages/Search";
-const pages: [Page, string, string][] = [
-  ["overview", "概览", "⌂"],
-  ["knowledge", "知识", "▤"],
-  ["conversations", "对话", "◷"],
-  ["projects", "项目", "▱"],
-  ["review", "复习", "↺"],
-  ["memories", "我的记忆", "♧"],
+const pages: [Page, string][] = [
+  ["overview", "概览"],
+  ["knowledge", "知识"],
+  ["conversations", "对话"],
+  ["projects", "项目"],
+  ["review", "复习"],
+  ["memories", "我的记忆"],
 ];
+function NavIcon({ page }: { page: Page }) {
+  const common = {
+    viewBox: "0 0 20 20",
+    width: 18,
+    height: 18,
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.65,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true as const,
+  };
+  switch (page) {
+    case "overview":
+      return (
+        <svg {...common}>
+          <path d="M3.5 9.2 10 3.7l6.5 5.5" />
+          <path d="M5.5 8.2V16h9V8.2" />
+          <path d="M8.5 16v-4h3v4" />
+        </svg>
+      );
+    case "knowledge":
+      return (
+        <svg {...common}>
+          <path d="M4.5 4.2h9.2a2 2 0 0 1 2 2v9.6a1 1 0 0 1-1 1H6.2a1.7 1.7 0 0 1-1.7-1.7V4.2Z" />
+          <path d="M7.5 7.8h5.2M7.5 11h5.2M7.5 14h3.2" />
+        </svg>
+      );
+    case "conversations":
+      return (
+        <svg {...common}>
+          <path d="M4.2 5.2h11.6a1.5 1.5 0 0 1 1.5 1.5v6.4a1.5 1.5 0 0 1-1.5 1.5H9.2l-3.6 2.6v-2.6H4.2a1.5 1.5 0 0 1-1.5-1.5V6.7a1.5 1.5 0 0 1 1.5-1.5Z" />
+          <path d="M6.8 9.2h6.4M6.8 11.8h4" />
+        </svg>
+      );
+    case "projects":
+      return (
+        <svg {...common}>
+          <path d="M3.2 6.2a1.4 1.4 0 0 1 1.4-1.4h3.6l1.5 1.6h5.7a1.4 1.4 0 0 1 1.4 1.4v7a1.4 1.4 0 0 1-1.4 1.4H4.6a1.4 1.4 0 0 1-1.4-1.4v-8.6Z" />
+        </svg>
+      );
+    case "review":
+      return (
+        <svg {...common}>
+          <path d="M15.8 9.6A5.8 5.8 0 1 1 14 5.4" />
+          <path d="M14.4 2.8v3.1h-3.1" />
+          <path d="M10 7.4v2.8l2 1.2" />
+        </svg>
+      );
+    case "memories":
+      return (
+        <svg {...common}>
+          <path d="M5.5 3.8h9a1.2 1.2 0 0 1 1.2 1.2v11.6L10 13.4l-5.7 3.2V5a1.2 1.2 0 0 1 1.2-1.2Z" />
+        </svg>
+      );
+  }
+}
 function readRoute(): Target & { search?: string } {
   const [page, id] = location.hash.slice(1).split("/");
   try {
@@ -52,7 +109,7 @@ function Nest() {
         cy="18"
         rx="7"
         ry="4.5"
-        fill="#ffffff"
+        fill="var(--bg-surface, #ffffff)"
         stroke="currentColor"
         strokeWidth="1.4"
       />
@@ -92,13 +149,15 @@ export default function App() {
   const showEvidence = (value: Evidence) => setEvidence(value);
   const nav = (
     <nav aria-label="主导航">
-      {pages.map(([page, label, icon]) => (
+      {pages.map(([page, label]) => (
         <button
           key={page}
           aria-current={target.page === page && !queryText ? "page" : undefined}
           onClick={() => go({ page })}
         >
-          <span aria-hidden="true">{icon}</span>
+          <span className="nav-icon" aria-hidden="true">
+            <NavIcon page={page} />
+          </span>
           {label}
         </button>
       ))}
@@ -159,7 +218,18 @@ export default function App() {
               aria-label="打开导航"
               onClick={() => setDrawer(true)}
             >
-              ☰
+              <svg
+                viewBox="0 0 20 20"
+                width="18"
+                height="18"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.75"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" />
+              </svg>
             </button>
             <form
               className="global-search"

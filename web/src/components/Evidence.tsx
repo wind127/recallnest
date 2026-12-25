@@ -4,25 +4,55 @@ import { useAction, useResource } from "../hooks";
 import { useNavigation } from "../navigation";
 import type { Conversation, Evidence, Message } from "../types";
 import { Field, History, Modal, Notice, Timestamp } from "./UI";
+import { HighlightText } from "./Highlight";
 import { SafeMarkdown } from "./SafeMarkdown";
-export function EvidenceRail({ evidence }: { evidence: Evidence[] }) {
+export function EvidenceRail({
+  evidence,
+  highlightQuery,
+}: {
+  evidence: Evidence[];
+  highlightQuery?: string;
+}) {
   const { showEvidence } = useNavigation();
   const [copied, setCopied] = useState("");
   return (
     <aside className="evidence-rail" aria-label="来源证据">
-      <h3>来源证据</h3>
+      <div className="evidence-rail-header">
+        <h3>来源证据</h3>
+        {evidence.length > 0 && (
+          <span className="count-pill tabular">{evidence.length}</span>
+        )}
+      </div>
       {!evidence.length && (
-        <p className="meta">手写条目暂无引用，可在编辑时添加真实原文。</p>
+        <p className="meta evidence-empty">
+          手写条目暂无引用，可在编辑时添加真实原文。
+        </p>
       )}
       {evidence.map((item, i) => (
-        <div className="citation" key={i}>
-          <p className={item.stale ? "warning" : "meta"}>
+        <div
+          className={`citation ${item.stale ? "is-stale" : ""}`}
+          key={i}
+        >
+          <p className={item.stale ? "citation-status warning" : "citation-status meta"}>
             {item.stale ? "历史证据 · 源文已更新" : "原文引用"} · 版本{" "}
             {item.message_version ?? "当前"}
           </p>
-          <blockquote>{item.quote}</blockquote>
-          <button onClick={() => showEvidence(item)}>查看原始消息</button>
-          <details>
+          <blockquote className="citation-quote">
+            {highlightQuery ? (
+              <HighlightText text={item.quote} query={highlightQuery} />
+            ) : (
+              item.quote
+            )}
+          </blockquote>
+          <div className="citation-actions">
+            <button
+              className="btn-evidence"
+              onClick={() => showEvidence(item)}
+            >
+              查看原始消息
+            </button>
+          </div>
+          <details className="citation-details">
             <summary>引用标识</summary>
             <p className="identifier">
               对话：{item.conversation_id || "未知"}
@@ -30,6 +60,7 @@ export function EvidenceRail({ evidence }: { evidence: Evidence[] }) {
               消息：{item.message_id}
             </p>
             <button
+              className="btn-sm"
               onClick={async () => {
                 try {
                   await navigator.clipboard.writeText(JSON.stringify(item));
@@ -45,7 +76,7 @@ export function EvidenceRail({ evidence }: { evidence: Evidence[] }) {
         </div>
       ))}
       {copied && (
-        <p role="status" className="meta">
+        <p role="status" className="meta citation-copied">
           {copied.startsWith("复制") ? copied : "证据标识已复制"}
         </p>
       )}
@@ -189,9 +220,9 @@ export function MessageView({
   const selected =
     message.versions.find((v) => v.version === version) || message;
   return (
-    <article className="message" id={`message-${message.id}`}>
+    <article className={`message message-${selected.role}`} id={`message-${message.id}`}>
       <div className="message-meta">
-        <strong>
+        <strong className={`role-badge role-${selected.role}`}>
           {(
             {
               user: "用户",
@@ -310,23 +341,25 @@ export function SourceViewer({
               ))}
             </select>
           </Field>
-          <button
-            disabled={action.busy || !branch}
-            onClick={() =>
-              action.run(async () => {
-                await api.patch(
-                  entityPath("conversations", resource.data!.id),
-                  { current_node: branch },
-                );
-                resource.refresh();
-              })
-            }
-          >
-            设为当前分支
-          </button>
-          <button onClick={() => setAll((v) => !v)}>
-            {all ? "收起完整对话" : "查看完整对话"}
-          </button>
+          <div className="actions">
+            <button
+              disabled={action.busy || !branch}
+              onClick={() =>
+                action.run(async () => {
+                  await api.patch(
+                    entityPath("conversations", resource.data!.id),
+                    { current_node: branch },
+                  );
+                  resource.refresh();
+                })
+              }
+            >
+              设为当前分支
+            </button>
+            <button onClick={() => setAll((v) => !v)}>
+              {all ? "收起完整对话" : "查看完整对话"}
+            </button>
+          </div>
           {all &&
             resource.data.active_message_ids.map((id) => {
               const item = resource.data!.messages.find((m) => m.id === id);
