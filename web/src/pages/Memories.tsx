@@ -55,12 +55,14 @@ export function Memories({ initialId }: { initialId?: string } = {}) {
           新建记忆
         </button>
       </div>
-      <p className="context-summary">
-        当前用于个性化的记忆：{context.data?.items.length ?? "…"} 条
-      </p>
-      <p className="meta">
-        是否生效以服务返回的当前上下文为准。历史证据与状态变化始终保留。
-      </p>
+      <div className="context-banner">
+        <p className="context-summary">
+          当前用于个性化的记忆：{context.data?.items.length ?? "…"} 条
+        </p>
+        <p className="meta">
+          是否生效以服务返回的当前上下文为准。历史证据与状态变化始终保留。
+        </p>
+      </div>
       <Notice
         busy={context.busy || list.busy}
         error={context.error || list.error}
@@ -75,39 +77,60 @@ export function Memories({ initialId }: { initialId?: string } = {}) {
       />
       <div className="workbench">
         <section className="document-list" aria-label="记忆列表">
-          <label>
-            <input type="checkbox" checked={reviewOnly} onChange={event => {
-              setReviewOnly(event.target.checked);
-              setSelected("");
-            }} /> 只看待确认、引用过期或已到期的记忆
+          <label className="list-filter-toggle">
+            <input
+              type="checkbox"
+              checked={reviewOnly}
+              onChange={(event) => {
+                setReviewOnly(event.target.checked);
+                setSelected("");
+              }}
+            />
+            <span>只看待确认、引用过期或已到期的记忆</span>
           </label>
           {["preference", "background", "goal", "state", "constraint"].map(
             (category) => {
-            const items = visible?.filter(
-                (m) => m.category === category,
-              );
+              const items = visible?.filter((m) => m.category === category);
               return items?.length ? (
                 <section key={category}>
                   <h2 className="group-heading">{names[category]}</h2>
-                  {items.map((item) => (
-                    <div
-                      key={item.id}
-                      className={`document-row ${selected === item.id ? "selected" : ""}`}
-                    >
-                      <button
-                        className="row-title"
-                        onClick={() => setSelected(item.id)}
+                  {items.map((item) => {
+                    const extraReasons = reviewReasons(item).filter(
+                      (reason) => reason !== names[item.status],
+                    );
+                    const isActive = context.data?.items.some(
+                      (m) => m.id === item.id,
+                    );
+                    return (
+                      <div
+                        key={item.id}
+                        className={`document-row ${selected === item.id ? "selected" : ""}`}
                       >
-                        {item.content}
-                      </button>
-                      <p className="meta">
-                        {names[item.status]} · {item.subject}
-                        {reviewReasons(item).map(reason => " · " + reason)}
-                        {context.data?.items.some((m) => m.id === item.id) &&
-                          " · 当前生效"}
-                      </p>
-                    </div>
-                  ))}
+                        <button
+                          className="row-title"
+                          onClick={() => setSelected(item.id)}
+                        >
+                          {item.content}
+                        </button>
+                        <p className="meta row-badges">
+                          <span className={`chip chip-status-${item.status}`}>
+                            {names[item.status]}
+                          </span>
+                          {item.subject && (
+                            <span className="row-subject">{item.subject}</span>
+                          )}
+                          {extraReasons.map((reason) => (
+                            <span className="chip chip-warn" key={reason}>
+                              {reason}
+                            </span>
+                          ))}
+                          {isActive && (
+                            <span className="chip chip-active">当前生效</span>
+                          )}
+                        </p>
+                      </div>
+                    );
+                  })}
                 </section>
               ) : null;
             },
@@ -123,67 +146,98 @@ export function Memories({ initialId }: { initialId?: string } = {}) {
           />
           {detail.data ? (
             <>
-              <div className="actions">
-                <button onClick={() => setEditing("edit")}>编辑记忆</button>
-                {detail.data.status === "candidate" && (
-                  <>
+              <div className="actions pane-toolbar triage-toolbar">
+                <div className="triage-decisions">
+                  {detail.data.status === "candidate" && (
+                    <>
+                      <button
+                        className="primary btn-confirm"
+                        disabled={action.busy}
+                        onClick={() => update("confirmed")}
+                      >
+                        确认记忆
+                      </button>
+                      <button
+                        className="btn-reject"
+                        disabled={action.busy}
+                        onClick={() => update("rejected")}
+                      >
+                        拒绝记忆
+                      </button>
+                    </>
+                  )}
+                  {["confirmed", "candidate"].includes(detail.data.status) && (
                     <button
-                      className="primary"
+                      className="btn-expire"
                       disabled={action.busy}
-                      onClick={() => update("confirmed")}
+                      onClick={() => update("expired")}
                     >
-                      确认记忆
+                      使记忆过期
                     </button>
-                    <button
-                      disabled={action.busy}
-                      onClick={() => update("rejected")}
-                    >
-                      拒绝记忆
-                    </button>
-                  </>
-                )}
-                {["confirmed", "candidate"].includes(detail.data.status) && (
-                  <button
-                    disabled={action.busy}
-                    onClick={() => update("expired")}
-                  >
-                    使记忆过期
-                  </button>
-                )}
+                  )}
+                </div>
+                <button
+                  className="btn-edit-secondary"
+                  onClick={() => setEditing("edit")}
+                >
+                  编辑记忆
+                </button>
               </div>
               <div className="detail-with-evidence">
-                <article>
-                  <h2>
-                    {names[detail.data.category]}：
-                    {detail.data.subject || "未指定主题"}
-                  </h2>
-                  <p className="memory-content">{detail.data.content}</p>
-                  {related.length > 0 && <aside>
-                    <h3>同主题生效记忆</h3>
-                    <p>确认前请比较内容。这里只列同项目、同类别的同名主题，不会自动替换。</p>
-                    {related.map(item => <button key={item.id} onClick={() => setSelected(item.id)}>{item.content}</button>)}
-                  </aside>}
-                  <p className="meta">
-                    状态：{names[detail.data.status]} · 来源：
-                    {detail.data.source}
-                  </p>
-                  <p>
-                    生效：
-                    <Timestamp value={detail.data.effective_at} />
-                    <br />
-                    过期：
-                    {detail.data.expires_at ? (
-                      <Timestamp value={detail.data.expires_at} />
-                    ) : (
-                      "未设置"
-                    )}
-                  </p>
+                <article className="memory-detail">
+                  <div className="memory-header">
+                    <h2>
+                      {names[detail.data.category]}：
+                      {detail.data.subject || "未指定主题"}
+                    </h2>
+                    <span className={`chip chip-status-${detail.data.status}`}>
+                      {names[detail.data.status]}
+                    </span>
+                  </div>
+                  <div className="memory-statement-card">
+                    <p className="memory-content">{detail.data.content}</p>
+                  </div>
+                  {related.length > 0 && (
+                    <aside className="related-memories">
+                      <h3>同主题生效记忆</h3>
+                      <p className="meta">
+                        确认前请比较内容。这里只列同项目、同类别的同名主题，不会自动替换。
+                      </p>
+                      <div className="related-memory-list">
+                        {related.map((item) => (
+                          <button
+                            key={item.id}
+                            onClick={() => setSelected(item.id)}
+                          >
+                            {item.content}
+                          </button>
+                        ))}
+                      </div>
+                    </aside>
+                  )}
+                  <div className="meta-facts">
+                    <p className="meta">
+                      状态：{names[detail.data.status]} · 来源：
+                      {detail.data.source}
+                    </p>
+                    <p className="meta tabular">
+                      生效：
+                      <Timestamp value={detail.data.effective_at} />
+                      <br />
+                      过期：
+                      {detail.data.expires_at ? (
+                        <Timestamp value={detail.data.expires_at} />
+                      ) : (
+                        "未设置"
+                      )}
+                    </p>
+                  </div>
                   {context.data && (
                     <p
                       className={
                         context.data.items.some((m) => m.id === selected)
                           ? "success"
-                          : "meta"
+                          : "meta context-inactive"
                       }
                     >
                       {context.data.items.some((m) => m.id === selected)

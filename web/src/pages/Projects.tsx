@@ -109,9 +109,11 @@ export function Projects({ initialId }: { initialId?: string }) {
           />
           {detail.data ? (
             <>
-              <div className="actions">
+              <div className="actions pane-toolbar">
                 <button onClick={() => setEditing("edit")}>编辑项目</button>
-                <span className="meta">{names[detail.data.status]}</span>
+                <span className={`chip chip-project-${detail.data.status}`}>
+                  {names[detail.data.status]}
+                </span>
               </div>
               <h2>{detail.data.name}</h2>
               <SafeMarkdown text={detail.data.description} />
@@ -148,27 +150,32 @@ export function Projects({ initialId }: { initialId?: string }) {
                 <p className="meta">暂无成果链接</p>
               )}
               <h3>关联对话</h3>
-              <Field label="选择要关联的对话">
-                <select value={link} onChange={(e) => setLink(e.target.value)}>
-                  <option value="">选择对话</option>
-                  {conversations.data?.items
-                    .filter((c) => c.project_id !== selected)
-                    .map((c) => (
-                      <option value={c.id} key={c.id}>
-                        {c.title}
-                      </option>
-                    ))}
-                </select>
-              </Field>
-              <button
-                disabled={!link || action.busy}
-                onClick={() => {
-                  associate(link, selected);
-                  setLink("");
-                }}
-              >
-                关联对话
-              </button>
+              <div className="inline-link-form">
+                <Field label="选择要关联的对话">
+                  <select
+                    value={link}
+                    onChange={(e) => setLink(e.target.value)}
+                  >
+                    <option value="">选择对话</option>
+                    {conversations.data?.items
+                      .filter((c) => c.project_id !== selected)
+                      .map((c) => (
+                        <option value={c.id} key={c.id}>
+                          {c.title}
+                        </option>
+                      ))}
+                  </select>
+                </Field>
+                <button
+                  disabled={!link || action.busy}
+                  onClick={() => {
+                    associate(link, selected);
+                    setLink("");
+                  }}
+                >
+                  关联对话
+                </button>
+              </div>
               {links.data?.conversations.map((c) => (
                 <div key={c.id} className="linked-row">
                   <button

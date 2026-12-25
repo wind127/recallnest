@@ -64,9 +64,17 @@ export function Knowledge({ initialId }: { initialId?: string }) {
                 {item.title}
               </button>
               <p>{item.summary}</p>
-              <p className="meta">
-                {item.favorite && "★ 收藏 · "}
-                {names[item.type] || item.type} · {item.tags.join("、")} ·{" "}
+              <p className="meta row-badges">
+                {item.favorite && (
+                  <span className="chip chip-fav">★ 收藏</span>
+                )}
+                <span className="chip chip-neutral">
+                  {names[item.type] || item.type}
+                </span>
+                {item.tags.length > 0 && (
+                  <span>{item.tags.join("、")}</span>
+                )}
+                <span aria-hidden="true">·</span>
                 <Timestamp value={item.created_at} />
               </p>
             </div>
@@ -82,9 +90,10 @@ export function Knowledge({ initialId }: { initialId?: string }) {
           />
           {detail.data ? (
             <>
-              <div className="actions">
+              <div className="actions pane-toolbar">
                 <button onClick={() => setEditing("edit")}>编辑知识</button>
                 <button
+                  className={detail.data.favorite ? "btn-fav-active" : undefined}
                   disabled={action.busy}
                   onClick={() =>
                     action.run(async () => {
@@ -101,11 +110,14 @@ export function Knowledge({ initialId }: { initialId?: string }) {
                 </button>
               </div>
               <div className="detail-with-evidence">
-                <article>
+                <article className="knowledge-detail">
                   <h2>{detail.data.title}</h2>
-                  <p className="meta">
-                    {names[detail.data.type] || detail.data.type} ·{" "}
-                    {detail.data.source} ·{" "}
+                  <p className="meta row-badges detail-meta">
+                    <span className="chip chip-neutral">
+                      {names[detail.data.type] || detail.data.type}
+                    </span>
+                    <span>{detail.data.source}</span>
+                    <span aria-hidden="true">·</span>
                     <Timestamp value={detail.data.created_at} />
                   </p>
                   <p className="summary">{detail.data.summary}</p>

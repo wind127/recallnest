@@ -5,6 +5,7 @@ import { useNavigation } from "../navigation";
 import type { Filters as FilterValues, Page, SearchHit } from "../types";
 import { EvidenceRail } from "../components/Evidence";
 import { Filters, names } from "../components/Filters";
+import { HighlightText } from "../components/Highlight";
 import { Empty, Notice, Timestamp } from "../components/UI";
 export function Search({
   text,
@@ -20,6 +21,7 @@ export function Search({
     mode: string;
     warning: { error_kind: string; detail: string } | null;
   }>(filters.q ? query("/search", filters) : null);
+  const activeQuery = typeof filters.q === "string" ? filters.q : "";
   const lastRefresh = useRef(refreshToken);
   useEffect(() => {
     if (lastRefresh.current !== refreshToken) {
@@ -65,9 +67,10 @@ export function Search({
       <Notice error={result.error} busy={result.busy} />
       {result.data && (
         <>
-          <p className="meta">
+          <p className="meta results-summary">
             {result.data.mode === "hybrid" ? "文字 + 语义混合检索" : "文字检索"}{" "}
-            · {result.data.items.length} 项结果
+            · <strong className="tabular">{result.data.items.length}</strong>{" "}
+            项结果
           </p>
           {result.data.warning && (
             <p className="warning" role="status">
@@ -78,33 +81,63 @@ export function Search({
           {result.data.items.map((hit) => (
             <article
               key={`${hit.entity_type}-${hit.id}`}
-              className="search-result"
+              className={
+                hit.evidence.length > 0
+                  ? "search-result has-evidence"
+                  : "search-result"
+              }
             >
-              <div>
+              <div className="search-result-main">
                 <button className="row-title" onClick={() => open(hit)}>
                   {hit.title}
                 </button>
-                <p className="meta">
-                  {names[hit.entity_type]} · {hit.source} ·{" "}
+                <p className="meta search-result-meta">
+                  <span className={`chip chip-entity chip-${hit.entity_type}`}>
+                    {names[hit.entity_type]}
+                  </span>
+                  <span>{hit.source}</span>
+                  <span aria-hidden="true">·</span>
                   <Timestamp value={hit.created_at} />
                 </p>
-                <p className="excerpt">{hit.excerpt}</p>
+                <p className="excerpt">
+                  <HighlightText text={hit.excerpt} query={activeQuery} />
+                </p>
                 {hit.match_kind && (
-                  <details>
+                  <details className="match-trace">
                     <summary>
-                      {{phrase: "完整短语", tokens: "部分词项", semantic: "语义相似"}[hit.match_kind]}
+                      {
+                        {
+                          phrase: "完整短语",
+                          tokens: "部分词项",
+                          semantic: "语义相似",
+                        }[hit.match_kind]
+                      }
                       {" · "}
-                      {{current: "引用可用", stale: "全部引用过期，已降低排序", mixed: "部分引用过期", none: "无消息引用"}[hit.evidence_state ?? "none"]}
+                      {
+                        {
+                          current: "引用可用",
+                          stale: "全部引用过期，已降低排序",
+                          mixed: "部分引用过期",
+                          none: "无消息引用",
+                        }[hit.evidence_state ?? "none"]
+                      }
                     </summary>
-                    <p className="meta">
-                      文字 {hit.text_score?.toFixed(2)} · 语义 {hit.semantic_score?.toFixed(2) ?? "未参与"} · 排序分 {hit.score.toFixed(2)}
+                    <p className="meta tabular">
+                      文字 {hit.text_score?.toFixed(2)} · 语义{" "}
+                      {hit.semantic_score?.toFixed(2) ?? "未参与"} · 排序分{" "}
+                      {hit.score.toFixed(2)}
                     </p>
-                    <p>分数用于排序。请打开原文核对内容，过期引用须重新确认。</p>
+                    <p className="meta">
+                      分数用于排序。请打开原文核对内容，过期引用须重新确认。
+                    </p>
                   </details>
                 )}
               </div>
               {hit.evidence.length > 0 && (
-                <EvidenceRail evidence={hit.evidence} />
+                <EvidenceRail
+                  evidence={hit.evidence}
+                  highlightQuery={activeQuery}
+                />
               )}
             </article>
           ))}

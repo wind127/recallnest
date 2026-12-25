@@ -101,7 +101,7 @@ export function Conversations({
                 {detail.data.source} · 修订 {detail.data.revision} · 来源标识{" "}
                 {detail.data.source_identity}
               </p>
-              <div className="actions">
+              <div className="actions pane-toolbar branch-toolbar">
                 <Field label="对话分支">
                   <select
                     value={branch || detail.data.current_node || ""}
