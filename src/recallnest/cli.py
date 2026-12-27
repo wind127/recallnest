@@ -4,10 +4,6 @@ import json
 from pathlib import Path
 import sys
 
-from fastapi import HTTPException
-from fastapi.responses import FileResponse, PlainTextResponse
-
-from .app import create_app
 from .capture import Capture, CaptureDaemon, atomic_json
 from .config import get_settings
 from .importers import ImportLimitExceeded, parse_upload
@@ -21,6 +17,12 @@ def default_web_dir():
 
 
 def build_app(data_dir=None, web_dir=None, *, allow_ai=True):
+    # Capture workers start on a deadline and never serve HTTP.
+    from fastapi import HTTPException
+    from fastapi.responses import FileResponse, PlainTextResponse
+
+    from .app import create_app
+
     app = create_app(data_dir=data_dir, start_worker=True, allow_ai=allow_ai)
     directory = Path(web_dir).expanduser().resolve() if web_dir is not None else default_web_dir()
 

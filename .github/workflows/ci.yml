@@ -25,10 +25,13 @@ jobs:
           - os: windows-latest
             python: '3.12'
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
           version: '0.11.28'
+          enable-cache: false
           python-version: ${{ matrix.python }}
       - run: uv sync --locked
       - run: uv run --locked pytest -q
@@ -43,12 +46,13 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: web/package-lock.json
+          package-manager-cache: false
       - run: npm ci
       - run: npm test -- --run
       - run: npm run build
@@ -60,18 +64,20 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
         with:
           version: '0.11.28'
+          enable-cache: false
           python-version: '3.12'
       - run: uv sync --locked
         working-directory: .
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '22'
-          cache: npm
-          cache-dependency-path: web/package-lock.json
+          package-manager-cache: false
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
@@ -80,7 +86,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - run: docker compose config --quiet
       - run: docker compose up --build -d
       - name: Verify HTTP service, built UI and writable archive
