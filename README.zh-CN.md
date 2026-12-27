@@ -1,12 +1,10 @@
 # RecallNest · 知巢
 
-[English](README.md) · **简体中文** · [一键部署](#一键部署-prompt) · [本地启动](#本地启动) · [可选接入 Codex](#可选接入-codex) · [导入格式](docs/imports.md)
+[English](README.md) · **简体中文** · [一键部署](#一键部署-prompt) · [导入格式](docs/imports.md) · [可选接入 Codex](#可选接入-codex)
 
-**上次讲「事务」的那段话，藏在哪个对话里？**
+**还记得那段「事务回滚」的解释，却想不起是在 ChatGPT、Codex 还是笔记里？**
 
-[![本地优先](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square)](#边界) [![Python + MCP](https://img.shields.io/badge/stack-Python%203.10%2B%20%7C%20MCP-3265bc?style=flat-square)](#本地启动) [![MIT](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![CI](https://github.com/wind127/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/wind127/recallnest/actions/workflows/ci.yml)
-
-如果你在 ChatGPT 上学概念、在 Codex 里做练习，又把笔记写进 Markdown，把这些资料导入知巢，就能在本机一次搜完。查到一条笔记，点开引用核对原话，再做成复习卡。
+学习资料散在几个应用里时，把选定的 AI 对话和 Markdown 笔记导入知巢，在本机一起搜。点开引文就能核对原话，再把要记的内容做成复习卡。
 
 [![在知巢搜「事务」，同时找到「事务与原子性」笔记和原始消息，右侧可核对引文版本](docs/search-trace.png)](docs/images/knowledge.png)
 
@@ -14,10 +12,10 @@
 
 ## 一键部署 Prompt
 
-复制给能操作本机终端的 AI 助手。本机导入、检索和复习无需模型或密钥。
+发给能在本机运行命令的助手。导入、检索和复习无需模型密钥。
 
 ```text
-按 https://github.com/wind127/recallnest 的 README.zh-CN.md「本地启动」部署个人档案，沿用配置，只问缺项，用我选定的资料验证检索。
+请在本机用 --no-ai 启动 https://github.com/wind127/recallnest，只用我指定的文件验证检索，返回访问地址。
 ```
 
 ## 本地启动
@@ -32,9 +30,16 @@ npm --prefix web run build
 uv run --locked recallnest serve --no-ai
 ```
 
+打开[知巢](http://127.0.0.1:8787)，选「导入对话」，预览并确认要导入的文件。搜一段文件中的原话，点「查看原始消息」核对出处。按 `Ctrl+C` 停止，重启时重跑最后一条命令。
+
+<details>
+<summary>处理个人资料时的核对步骤</summary>
+
 1. 打开 <http://127.0.0.1:8787>。已有资料可直接检索。首次使用只导入本人选定的[文件](docs/imports.md)，在「导入对话」预览并确认数量。未指定时提示选择文件，不扫描聊天目录。
 2. 搜索已获准资料里的一个短语，点「查看原始消息」核对来源。重启后应能查到同一条记录。交付网址、资料目录和重启命令。按 `Ctrl+C` 停止，下次在安装目录重跑最后一行。
 3. `--no-ai` 禁用网页模型调用。如需 AI 整理，只启用获准的 [Codex](#可选接入-codex) 或[独立模型](#模型与数据)之一。沿用设置，缺少模型地址、名称或必需的密钥时才提示在本机补齐。连接助手、发送所选内容或产生费用前须明确授权，密钥不要发到对话中。
+
+</details>
 
 <details>
 <summary>可选演示 · 使用独立空目录</summary>
@@ -157,3 +162,5 @@ npm run build
 [贡献指南](CONTRIBUTING.md) · [安全说明](SECURITY.md) · [验证记录](docs/verification.md) · [设计参考](docs/design-references.md) · [已批准设计](docs/superpowers/specs/2026-10-14-recallnest-design.md)
 
 本项目参考 Mem0、Khoj、Basic Memory 和 Open WebUI 的产品思路，独立实现。采用 [MIT License](LICENSE)。
+
+[![本地优先](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square)](#边界) [![Python + MCP](https://img.shields.io/badge/stack-Python%203.10%2B%20%7C%20MCP-3265bc?style=flat-square)](#本地启动) [![MIT](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![CI](https://github.com/wind127/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/wind127/recallnest/actions/workflows/ci.yml)

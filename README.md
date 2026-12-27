@@ -1,12 +1,10 @@
 # RecallNest · 知巢
 
-**English** · [简体中文](README.zh-CN.md) · [One-click setup](#one-click-setup-prompt) · [Run locally](#run-locally) · [Optional Codex integration](#optional-codex-integration) · [Import formats](docs/imports.md)
+**English** · [简体中文](README.zh-CN.md) · [Quick start](#one-click-setup-prompt) · [Supported files](docs/imports.md) · [Connect Codex](#optional-codex-integration)
 
-**Which chat explained how a transaction rolls back?**
+**You remember the explanation of a database rollback. Was it in ChatGPT, Codex or your notes?**
 
-[![Local-first](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square)](#scope) [![Python + MCP](https://img.shields.io/badge/stack-Python%203.10%2B%20%7C%20MCP-3265bc?style=flat-square)](#run-locally) [![MIT](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![CI](https://github.com/wind127/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/wind127/recallnest/actions/workflows/ci.yml)
-
-If you study in ChatGPT, practice in Codex and take notes in Markdown, import all three into RecallNest to search them in one local archive. Open any note, verify it against the exact source message and turn it into a review card.
+If you study across several apps, search imported chats and Markdown notes together on your computer. RecallNest links each saved quote to its source, so you can check the wording before making a review card.
 
 [![Searching for 事务 finds a note about atomicity and its original message, with a versioned source quote beside each result](docs/search-trace.png)](docs/images/knowledge.png)
 
@@ -14,10 +12,10 @@ If you study in ChatGPT, practice in Codex and take notes in Markdown, import al
 
 ## One-click setup prompt
 
-Paste into an assistant with local terminal access. Import, search and review work without a model key.
+Paste into an assistant with local terminal access. Import, search and review work without an API key.
 
 ```text
-Follow “Run locally” in https://github.com/wind127/recallnest README.md. Ask only for missing inputs and verify search on selected files.
+Install https://github.com/wind127/recallnest locally with --no-ai and verify search using only a file I choose.
 ```
 
 ## Run locally
@@ -32,9 +30,16 @@ npm --prefix web run build
 uv run --locked recallnest serve --no-ai
 ```
 
+Open [RecallNest](http://127.0.0.1:8787), choose **导入对话** (Import) and confirm a file you selected. Search for a phrase from that file and use **查看原始消息** to check the original message. To stop, press `Ctrl+C`. Restart with the last command.
+
+<details>
+<summary>For assistants handling private archives</summary>
+
 1. Open <http://127.0.0.1:8787>. Search an existing archive or choose **导入对话** to preview and confirm a [selected file](docs/imports.md). Skip history scans; ask if no source file was provided.
 2. Search for a phrase in the approved material, choose **查看原始消息** to inspect the source, and verify it persists after restart. Stop with `Ctrl+C` and rerun the last line.
 3. `--no-ai` disables model calls from the web server. For AI organization, enable either [Codex](#optional-codex-integration) or a [standalone provider](#models-and-storage) only with explicit approval; enter secrets locally outside chat.
+
+</details>
 
 <details>
 <summary>Optional demo in a separate empty folder</summary>
@@ -65,6 +70,8 @@ Installs the user-level `$recallnest` skill and registers a local-only MCP serve
 Codex mode needs no provider setup (`--no-ai` disables direct model calls). Standalone provider mode runs `recallnest serve` without `--no-ai` and uses any OpenAI-compatible `/v1` endpoint (e.g., `http://127.0.0.1:11434/v1`) plus an optional embedding model. Do not run both consolidation workers simultaneously.
 
 Persistent data defaults to `~/.recallnest` (`RECALLNEST_DATA_DIR`). Provider keys stay server-side and are excluded from API responses and archive exports.
+
+<a id="continuous-capture-and-integrations"></a>
 
 ## Continuous capture and offline CLI
 
@@ -108,3 +115,5 @@ cd web && npm test -- --run && npm run build
 ```
 
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Verification](docs/verification.md) · [Design references](docs/design-references.md) · [MIT license](LICENSE)
+
+[![Local-first](https://img.shields.io/badge/privacy-local--first-007f72?style=flat-square)](#scope) [![Python + MCP](https://img.shields.io/badge/stack-Python%203.10%2B%20%7C%20MCP-3265bc?style=flat-square)](#run-locally) [![MIT](https://img.shields.io/badge/license-MIT-536579?style=flat-square)](LICENSE) [![CI](https://github.com/wind127/recallnest/actions/workflows/ci.yml/badge.svg)](https://github.com/wind127/recallnest/actions/workflows/ci.yml)
