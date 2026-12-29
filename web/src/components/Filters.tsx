@@ -1,3 +1,4 @@
+import { useLabels } from "../interfaceLanguage";
 import { useResource } from "../hooks";
 import type { Filters as FilterValues, Project } from "../types";
 import { Field } from "./UI";
@@ -12,11 +13,14 @@ export function ProjectSelect({
   label?: string;
   all?: boolean;
 }) {
+  const t = useLabels();
   const { data } = useResource<{ items: Project[] }>("/projects");
   return (
-    <Field label={label}>
+    <Field label={label === "项目" ? t(label, "Project") : label}>
       <select value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">{all ? "全部项目" : "未关联"}</option>
+        <option value="">
+          {all ? t("全部项目", "All projects") : t("未关联", "No project")}
+        </option>
         {data?.items.map((project) => (
           <option key={project.id} value={project.id}>
             {project.name}
@@ -37,19 +41,23 @@ export function Filters({
   fields?: string[];
   dateKind?: string;
 }) {
+  const t = useLabels();
   const set = (key: string, v: string | boolean) =>
     onChange({ ...value, [key]: v });
   const options: Record<string, [string, string[]]> = {
-    entity_type: ["对象", ["conversation", "message", "knowledge", "memory"]],
+    entity_type: [
+      t("对象", "Entity"),
+      ["conversation", "message", "knowledge", "memory"],
+    ],
     category: [
-      "类别",
+      t("类别", "Category"),
       ["preference", "background", "goal", "state", "constraint"],
     ],
     status: [
-      "状态",
+      t("状态", "Status"),
       ["candidate", "confirmed", "rejected", "expired", "superseded"],
     ],
-    paused: ["暂停状态", ["true", "false"]],
+    paused: [t("暂停状态", "Pause status"), ["true", "false"]],
   };
   const checkKeys = ["favorite", "unresolved", "semantic", "due"];
   const inputFields = fields.filter(
@@ -59,11 +67,11 @@ export function Filters({
   return (
     <div className="filters">
       <div className="filters-grid">
-        <Field label="筛选文字">
+        <Field label={t("筛选文字", "Filter text")}>
           <input
             value={String(value.q || "")}
             onChange={(e) => set("q", e.target.value)}
-            placeholder="标题、正文或关键词"
+            placeholder={t("标题、正文或关键词", "Title, text or keywords")}
           />
         </Field>
         {inputFields.map((key) =>
@@ -80,10 +88,10 @@ export function Filters({
                 value={String(value[key] ?? "")}
                 onChange={(e) => set(key, e.target.value)}
               >
-                <option value="">全部</option>
+                <option value="">{t("全部", "All")}</option>
                 {options[key][1].map((v) => (
                   <option key={v} value={v}>
-                    {names[v] || v}
+                    {filterName(v, t)}
                   </option>
                 ))}
               </select>
@@ -92,7 +100,11 @@ export function Filters({
             <Field
               key={key}
               label={
-                key === "source" ? "来源" : key === "type" ? "类型" : "标签"
+                key === "source"
+                  ? t("来源", "Source")
+                  : key === "type"
+                    ? t("类型", "Type")
+                    : t("标签", "Tag")
               }
             >
               <input
@@ -104,14 +116,19 @@ export function Filters({
         )}
         {fields.includes("dates") && (
           <div className="filters-dates">
-            <Field label={`${dateKind}自（UTC）`}>
+            <Field label={t(`${dateKind}自（UTC）`, "From (UTC)")}>
               <input
                 type="date"
                 value={String(value.date_from || "")}
                 onChange={(e) => set("date_from", e.target.value)}
               />
             </Field>
-            <Field label={`${dateKind}至（UTC，含当天）`}>
+            <Field
+              label={t(
+                `${dateKind}至（UTC，含当天）`,
+                "Through (UTC, inclusive)",
+              )}
+            >
               <input
                 type="date"
                 value={String(value.date_to || "")}
@@ -123,7 +140,7 @@ export function Filters({
         {toggles.length === 0 && (
           <div className="filters-inline-action">
             <button className="btn-clear-filters" onClick={() => onChange({})}>
-              清除筛选
+              {t("清除筛选", "Clear filters")}
             </button>
           </div>
         )}
@@ -141,10 +158,10 @@ export function Filters({
                 <span>
                   {
                     {
-                      favorite: "仅收藏",
-                      unresolved: "仅待解决",
-                      semantic: "语义混合搜索",
-                      due: "仅到期卡片",
+                      favorite: t("仅收藏", "Favorites"),
+                      unresolved: t("仅待解决", "Unresolved"),
+                      semantic: t("语义混合搜索", "Hybrid search"),
+                      due: t("仅到期卡片", "Due cards"),
                     }[key]
                   }
                 </span>
@@ -152,7 +169,7 @@ export function Filters({
             ))}
           </div>
           <button className="btn-clear-filters" onClick={() => onChange({})}>
-            清除筛选
+            {t("清除筛选", "Clear filters")}
           </button>
         </div>
       )}
@@ -191,3 +208,15 @@ export const names: Record<string, string> = {
   true: "已暂停",
   false: "未暂停",
 };
+
+export function filterName(key: string, t: (zh: string, en: string) => string) {
+  const value = names[key] || key;
+  return t(
+    value,
+    key === "true"
+      ? "Paused"
+      : key === "false"
+        ? "Active"
+        : key.charAt(0).toUpperCase() + key.slice(1),
+  );
+}

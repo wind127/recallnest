@@ -1,3 +1,4 @@
+import { useLabels } from "../interfaceLanguage";
 import { useEffect, useState } from "react";
 import { api, entityPath } from "../api";
 import { useAction, useResource } from "../hooks";
@@ -17,6 +18,7 @@ export function Overview({
   onImport: () => void;
   codexMode?: boolean;
 }) {
+  const t = useLabels();
   const stats = useResource<Record<string, number>>("/stats");
   const knowledge = useResource<{ items: Knowledge[] }>("/knowledge");
   const reviews = useResource<{ items: ReviewCard[] }>("/reviews?due=true");
@@ -72,11 +74,16 @@ export function Overview({
     <>
       <div className="page-heading">
         <div>
-          <h1>概览</h1>
-          <p>让每次对话留下可查阅的知识，也留下下一次复习。</p>
+          <h1>{t("概览", "Overview")}</h1>
+          <p>
+            {t(
+              "让每次对话留下可查阅的知识，也留下下一次复习。",
+              "Find what you learned and plan your next review.",
+            )}
+          </p>
         </div>
         <button className="primary" onClick={onImport}>
-          导入对话
+          {t("导入对话", "Import")}
         </button>
       </div>
       <Notice busy={stats.busy} error={stats.error} />
@@ -85,11 +92,11 @@ export function Overview({
           <dl className="stats-strip">
             {(
               [
-                ["conversations", "对话"],
-                ["messages", "消息"],
-                ["knowledge", "知识"],
-                ["confirmed_memories", "已确认记忆"],
-                ["due_reviews", "到期复习"],
+                ["conversations", t("对话", "Conversations")],
+                ["messages", t("消息", "Messages")],
+                ["knowledge", t("知识", "Knowledge")],
+                ["confirmed_memories", t("已确认记忆", "Confirmed memories")],
+                ["due_reviews", t("到期复习", "Reviews due")],
               ] as const
             ).map(([key, label]) => (
               <div key={key}>
@@ -100,16 +107,26 @@ export function Overview({
           </dl>
           {stats.data.conversations === 0 && (
             <Empty>
-              <h2>还没有对话档案</h2>
+              <h2>{t("还没有对话档案", "Your archive is empty")}</h2>
               <p>
                 {codexMode
-                  ? "导入历史对话，或在 Codex 中保存当前对话。"
-                  : "导入历史对话，或开始一次新的对话。"}
+                  ? t(
+                      "导入历史对话，或在 Codex 中保存当前对话。",
+                      "Import a conversation or save the current one in Codex.",
+                    )
+                  : t(
+                      "导入历史对话，或开始一次新的对话。",
+                      "Import a conversation or start a new one.",
+                    )}
               </p>
               <div className="actions">
-                <button onClick={onImport}>选择导入文件</button>
+                <button onClick={onImport}>
+                  {t("选择导入文件", "Choose file to import")}
+                </button>
                 <button onClick={() => go({ page: "conversations" })}>
-                  {codexMode ? "查看对话档案" : "开始新对话"}
+                  {codexMode
+                    ? t("查看对话档案", "View archive")
+                    : t("开始新对话", "Start conversation")}
                 </button>
                 <button
                   disabled={action.busy}
@@ -120,11 +137,14 @@ export function Overview({
                     })
                   }
                 >
-                  载入明确标记的合成示例
+                  {t("载入明确标记的合成示例", "Load synthetic samples")}
                 </button>
               </div>
               <p className="meta">
-                合成示例不调用模型，用于体验资料、证据与复习流程。
+                {t(
+                  "合成示例不调用模型，用于体验资料、证据与复习流程。",
+                  "Explore the archive, quotes and reviews without a model.",
+                )}
               </p>
             </Empty>
           )}
@@ -132,7 +152,7 @@ export function Overview({
       )}
       <div className="overview-reading">
         <section>
-          <h2>最近的知识</h2>
+          <h2>{t("最近的知识", "Recent knowledge")}</h2>
           <Notice busy={knowledge.busy} error={knowledge.error} />
           {knowledge.data?.items.slice(0, 5).map((note) => (
             <div className="document-row" key={note.id}>
@@ -149,17 +169,22 @@ export function Overview({
             </div>
           ))}
           {knowledge.data && !knowledge.data.items.length && (
-            <p className="meta">暂无知识。导入对话后运行整理，或手动新建。</p>
+            <p className="meta">
+              {t(
+                "暂无知识。导入对话后运行整理，或手动新建。",
+                "Import and organize conversations or add an entry manually.",
+              )}
+            </p>
           )}
         </section>
         <section className="next-review">
-          <h2>下一次复习</h2>
+          <h2>{t("下一次复习", "Next review")}</h2>
           <Notice busy={reviews.busy} error={reviews.error} />
           {reviews.data?.items[0] ? (
             <div className="next-review-card">
               <h3>{reviews.data.items[0].question}</h3>
               <p className="meta">
-                到期：
+                {t("到期：", "Due")}
                 <Timestamp value={reviews.data.items[0].due_at} />
               </p>
               <button
@@ -168,20 +193,20 @@ export function Overview({
                   go({ page: "review", id: reviews.data!.items[0].id })
                 }
               >
-                开始复习
+                {t("开始复习", "Start review")}
               </button>
             </div>
           ) : (
-            <p className="meta">当前没有到期卡片。</p>
+            <p className="meta">{t("当前没有到期卡片。", "No cards due.")}</p>
           )}
         </section>
       </div>
       <section className="jobs">
         <div className="section-heading">
-          <h2>整理任务</h2>
+          <h2>{t("整理任务", "Organization tasks")}</h2>
           <div className="actions">
             <button disabled={action.busy} onClick={() => jobs.refresh()}>
-              刷新任务
+              {t("刷新任务", "Refresh tasks")}
             </button>
             <button
               disabled={
@@ -191,7 +216,7 @@ export function Overview({
               }
               onClick={batch}
             >
-              批量重试失败整理
+              {t("批量重试失败整理", "Retry failed tasks")}
             </button>
           </div>
         </div>
@@ -210,7 +235,7 @@ export function Overview({
               <div className="job-row" key={job.id}>
                 <div>
                   <strong className={`chip chip-job-${job.status}`}>
-                    {jobNames[job.status] || job.status}
+                    {t(jobNames[job.status] || job.status, job.status)}
                   </strong>
                   <p className="meta">
                     尝试 {job.attempts} 次 ·{" "}
@@ -220,7 +245,7 @@ export function Overview({
                         go({ page: "conversations", id: job.conversation_id })
                       }
                     >
-                      来源对话
+                      {t("来源对话", "Source conversation")}
                     </button>
                   </p>
                   {job.error_kind && (
@@ -230,7 +255,7 @@ export function Overview({
                   )}
                   {job.next_attempt_at && (
                     <p className="meta">
-                      下次自动尝试：
+                      {t("下次自动尝试：", "Next attempt")}
                       <Timestamp value={job.next_attempt_at} />
                     </p>
                   )}
@@ -238,27 +263,33 @@ export function Overview({
                     <p className="meta">
                       {(
                         {
-                          extracted: "已由模型整理",
-                          codex: "已由 Codex 整理并保存",
-                          synthetic_skipped: "合成示例：未调用模型",
-                          superseded: "源资料已更新，结果已舍弃",
-                          no_new_text: "没有新的非空文本",
+                          extracted: t("已由模型整理", "Organized by model"),
+                          codex: t("已由 Codex 整理并保存", "Saved by Codex"),
+                          synthetic_skipped: t(
+                            "合成示例：未调用模型",
+                            "Synthetic example. No model called.",
+                          ),
+                          superseded: t(
+                            "源资料已更新，结果已舍弃",
+                            "Source changed. Results discarded.",
+                          ),
+                          no_new_text: t("没有新的非空文本", "No new text"),
                         } as Record<string, string>
                       )[job.disposition] || job.disposition}
                     </p>
                   )}
                   {job.result && (
                     <p className="meta tabular">
-                      知识 {job.result.knowledge} · 记忆 {job.result.memories} ·
-                      复习 {job.result.reviews} · 处理消息{" "}
-                      {job.result.processed_messages}
+                      {t("知识", "Knowledge")} {job.result.knowledge} · 记忆{" "}
+                      {job.result.memories} · 复习 {job.result.reviews} ·
+                      处理消息 {job.result.processed_messages}
                     </p>
                   )}
                 </div>
                 <div className="actions">
                   {!codexMode && job.status === "queued" && (
                     <button disabled={action.busy} onClick={() => operate(job)}>
-                      运行整理
+                      {t("运行整理", "Organize")}
                     </button>
                   )}
                   {!codexMode && job.status === "failed" && (
@@ -266,7 +297,7 @@ export function Overview({
                       disabled={action.busy}
                       onClick={() => operate(job, true)}
                     >
-                      重试整理
+                      {t("重试整理", "Retry")}
                     </button>
                   )}
                 </div>
@@ -275,7 +306,7 @@ export function Overview({
           </div>
         )}
         {jobs.data && !jobs.data.items.length && (
-          <p className="meta">暂无整理任务。</p>
+          <p className="meta">{t("暂无整理任务。", "No tasks.")}</p>
         )}
       </section>
     </>

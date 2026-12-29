@@ -1,19 +1,21 @@
+import { useLabels } from "../interfaceLanguage";
 import { useEffect, useRef, useState } from "react";
 import { query } from "../api";
 import { useResource } from "../hooks";
 import { useNavigation } from "../navigation";
 import type { Filters as FilterValues, Page, SearchHit } from "../types";
 import { EvidenceRail } from "../components/Evidence";
-import { Filters, names } from "../components/Filters";
+import { Filters, filterName } from "../components/Filters";
 import { HighlightText } from "../components/Highlight";
 import { Empty, Notice, Timestamp } from "../components/UI";
 export function Search({
   text,
-  refreshToken = 0,
+  searchRevision = 0,
 }: {
   text: string;
-  refreshToken?: number;
+  searchRevision?: number;
 }) {
+  const t = useLabels();
   const [filters, setFilters] = useState<FilterValues>({ q: text });
   const { go, showEvidence } = useNavigation();
   const result = useResource<{
@@ -22,13 +24,13 @@ export function Search({
     warning: { error_kind: string; detail: string } | null;
   }>(filters.q ? query("/search", filters) : null);
   const activeQuery = typeof filters.q === "string" ? filters.q : "";
-  const lastRefresh = useRef(refreshToken);
+  const lastRefresh = useRef(searchRevision);
   useEffect(() => {
-    if (lastRefresh.current !== refreshToken) {
-      lastRefresh.current = refreshToken;
+    if (lastRefresh.current !== searchRevision) {
+      lastRefresh.current = searchRevision;
       result.refresh();
     }
-  }, [refreshToken]);
+  }, [searchRevision]);
   const open = (hit: SearchHit) => {
     if (hit.entity_type === "message" && hit.evidence[0])
       showEvidence(hit.evidence[0]);
@@ -47,8 +49,13 @@ export function Search({
     <>
       <div className="page-heading">
         <div>
-          <h1>搜索</h1>
-          <p>检索原始消息、知识和当前生效的记忆。</p>
+          <h1>{t("搜索", "Search")}</h1>
+          <p>
+            {t(
+              "检索原始消息、知识和当前生效的记忆。",
+              "Search original messages, knowledge and active memories.",
+            )}
+          </p>
         </div>
       </div>
       <Filters
@@ -68,14 +75,19 @@ export function Search({
       {result.data && (
         <>
           <p className="meta results-summary">
-            {result.data.mode === "hybrid" ? "文字 + 语义混合检索" : "文字检索"}{" "}
+            {result.data.mode === "hybrid"
+              ? t("文字 + 语义混合检索", "Hybrid search")
+              : t("文字检索", "Text search")}{" "}
             · <strong className="tabular">{result.data.items.length}</strong>{" "}
-            项结果
+            {t("项结果", "results")}
           </p>
           {result.data.warning && (
             <p className="warning" role="status">
-              语义检索不可用，已回退文字检索：{result.data.warning.error_kind} ·{" "}
-              {result.data.warning.detail}
+              {t(
+                "语义检索不可用，已回退文字检索：",
+                "Semantic search unavailable. Using text search.",
+              )}
+              {result.data.warning.error_kind} · {result.data.warning.detail}
             </p>
           )}
           {result.data.items.map((hit) => (
@@ -93,7 +105,7 @@ export function Search({
                 </button>
                 <p className="meta search-result-meta">
                   <span className={`chip chip-entity chip-${hit.entity_type}`}>
-                    {names[hit.entity_type]}
+                    {filterName(hit.entity_type, t)}
                   </span>
                   <span>{hit.source}</span>
                   <span aria-hidden="true">·</span>
@@ -107,28 +119,35 @@ export function Search({
                     <summary>
                       {
                         {
-                          phrase: "完整短语",
-                          tokens: "部分词项",
-                          semantic: "语义相似",
+                          phrase: t("完整短语", "Exact phrase"),
+                          tokens: t("部分词项", "Partial match"),
+                          semantic: t("语义相似", "Semantic match"),
                         }[hit.match_kind]
                       }
                       {" · "}
                       {
                         {
-                          current: "引用可用",
-                          stale: "全部引用过期，已降低排序",
-                          mixed: "部分引用过期",
-                          none: "无消息引用",
+                          current: t("引用可用", "Citations current"),
+                          stale: t(
+                            "全部引用过期，已降低排序",
+                            "All citations outdated. Ranked lower.",
+                          ),
+                          mixed: t("部分引用过期", "Some citations outdated"),
+                          none: t("无消息引用", "No message citations"),
                         }[hit.evidence_state ?? "none"]
                       }
                     </summary>
                     <p className="meta tabular">
-                      文字 {hit.text_score?.toFixed(2)} · 语义{" "}
-                      {hit.semantic_score?.toFixed(2) ?? "未参与"} · 排序分{" "}
-                      {hit.score.toFixed(2)}
+                      {t("文字", "Text")} {hit.text_score?.toFixed(2)}{" "}
+                      {t("· 语义", "· Semantic")}{" "}
+                      {hit.semantic_score?.toFixed(2) ?? "未参与"}{" "}
+                      {t("· 排序分", "· Rank score")} {hit.score.toFixed(2)}
                     </p>
                     <p className="meta">
-                      分数用于排序。请打开原文核对内容，过期引用须重新确认。
+                      {t(
+                        "分数用于排序。请打开原文核对内容，过期引用须重新确认。",
+                        "Scores determine order. Open the source to verify content and recheck outdated quotes.",
+                      )}
                     </p>
                   </details>
                 )}
@@ -142,11 +161,20 @@ export function Search({
             </article>
           ))}
           {!result.data.items.length && (
-            <Empty>没有匹配资料。可以缩短关键词或清除筛选。</Empty>
+            <Empty>
+              {t(
+                "没有匹配资料。可以缩短关键词或清除筛选。",
+                "No results. Shorten your query or clear the filters.",
+              )}
+            </Empty>
           )}
         </>
       )}
-      {!filters.q && <Empty>输入文字开始搜索。</Empty>}
+      {!filters.q && (
+        <Empty>
+          {t("输入文字开始搜索。", "Type a search term to get started.")}
+        </Empty>
+      )}
     </>
   );
 }

@@ -10,6 +10,8 @@
 
 **一个词，两条结果。** 上面是整理后的知识，下面是原始消息。截图使用合成测试资料和固定模型响应。[打开笔记](docs/images/knowledge.png) · [看复习卡](docs/images/review.png)
 
+点击顶部「EN」可切换主要导航、导入、搜索、原始消息查看和模型设置的界面语言，点击「中文」切回。原始对话与引文保持原样，其他页面和服务提示仍可能为中文。另见[英文部署与模型设置](docs/deployment.en.md)。
+
 ## 一键部署 Prompt
 
 发给能在本机运行命令的助手。导入、检索和复习无需模型密钥。
@@ -101,10 +103,12 @@ base URL 通常以 `/v1` 结尾，例如适配的本地服务 `http://127.0.0.1:
 在 Windows 上，可以先预览自己明确指定的 Codex 日志目录，再启动持续采集。以下路径为示意，请换成你的日志目录与私有数据目录：
 
 ```powershell
-uv run --locked recallnest capture preview --root "D:\Codex Logs" --data-dir "D:\RecallNest Private"
-uv run --locked recallnest capture start --root "D:\Codex Logs" --data-dir "D:\RecallNest Private"
-uv run --locked recallnest capture status --data-dir "D:\RecallNest Private"
-uv run --locked recallnest capture stop --data-dir "D:\RecallNest Private"
+$logFolder = Read-Host '已授权采集的日志目录'
+$archive = Read-Host '仓库外的私有数据目录'
+uv run --locked recallnest capture preview --root $logFolder --data-dir $archive
+uv run --locked recallnest capture start --root $logFolder --data-dir $archive
+uv run --locked recallnest capture status --data-dir $archive
+uv run --locked recallnest capture stop --data-dir $archive
 ```
 
 采集器在后台运行，保留原始记录和版本；重复扫描不重复创建消息。临时不可读或正在改写的日志会报告错误，并在后续扫描中重试。Codex 模式由技能整理待处理资料；独立模型的自动整理才需要同时运行配置模型的 `recallnest serve`。采集、MCP 和网页应使用同一个数据目录。
@@ -123,16 +127,16 @@ uv run --locked recallnest export --format markdown --output recallnest-export.m
 
 想确保导出和预览完全一致，可在预览后复制 `selection_sha256`，在导出命令末尾加 `--expect-sha256 <复制的64位值>`。顺序或内容改变时会在创建文件前停止。SelfDiff 的 CLI 导入也能核对这个值。改文件名不影响它，重新排版 JSON 会改变它。
 
-需要跨工具核对时，将预览命令的输出用 `| Out-File -Encoding utf8 -NoClobber 'D:\Private\selection-index.json'` 保存到新文件。索引仅含会话和消息编号、UTC 时间、版本、条数、写入标记和文件指纹，仍应保存在私有目录。它可交给 codex-memory-kit 的 `preview-selfdiff --index` 核查来源。
+需要跨工具核对时，将预览命令的输出用 `| Out-File -Encoding utf8 -NoClobber (Join-Path $archive 'selection-index.json')` 保存到新文件。索引仅含会话和消息编号、UTC 时间、版本、条数、写入标记和文件指纹，仍应保存在私有目录。它可交给 codex-memory-kit 的 `preview-selfdiff --index` 核查来源。
 
-使用本地新版源码。在会话原文中，展开每条本人发言的“消息标识与原始记录”，复制“SelfDiff 选取参数”。只在有时间的当前版本上显示。下面的路径和编号均为示例，在仓库外选择自己的私有目录。
+使用本地新版源码。在会话原文中，展开每条本人发言的“消息标识与原始记录”，复制“SelfDiff 选取参数”。只在有时间的当前版本上显示。请使用自己的消息编号替换下方示例，并选择仓库外的私有目录。
 
 ```powershell
-$archive = 'D:\Private\RecallNest'
+$archive = Read-Host '仓库外的私有数据目录'
 $first = 'd246344b-b6e8-411c-8001-5d4de9c4042d@1'
 $second = '322b4535-95fd-4a9a-ab7d-60e1910b713a@2'
 python -m recallnest export-selfdiff --data-dir $archive --message $first --message $second
-python -m recallnest export-selfdiff --data-dir $archive --message $first --message $second --output 'D:\Private\selection.json'
+python -m recallnest export-selfdiff --data-dir $archive --message $first --message $second --output (Join-Path $archive 'selection.json')
 ```
 
 第一步只在终端显示编号、版本、时间和去重数量。第二步新建明文文件，已有同名文件会被拒绝。每次可给 1–50 个 `--message 内部消息ID@版本` 参数。每条最多 20,000 字符，时间沿用档案记录的 UTC 时间。旧版本、缺失编号、助手消息、无日期或空白消息会令整批失败。

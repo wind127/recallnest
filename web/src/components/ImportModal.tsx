@@ -1,3 +1,4 @@
+import { useLabels } from "../interfaceLanguage";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { useAction } from "../hooks";
@@ -27,6 +28,7 @@ export function ImportModal({
   onClose: () => void;
   onImported: () => void;
 }) {
+  const t = useLabels();
   const [file, setFile] = useState<File>();
   const [identity, setIdentity] = useState("");
   const [preview, setPreview] = useState<Preview>();
@@ -63,9 +65,14 @@ export function ImportModal({
       }
     });
   return (
-    <Modal title="导入对话" onClose={onClose}>
-      <p>选择 ChatGPT、Codex 或 Markdown 导出。预览后确认写入本地档案。</p>
-      <Field label="对话文件">
+    <Modal title={t("导入对话", "Import")} onClose={onClose}>
+      <p>
+        {t(
+          "选择 ChatGPT、Codex 或 Markdown 导出。预览后确认写入本地档案。",
+          "Choose a ChatGPT, Codex or Markdown export. Preview it before saving to your local archive.",
+        )}
+      </p>
+      <Field label={t("对话文件", "Conversation file")}>
         <input
           type="file"
           accept=".json,.jsonl,.md,.markdown,.zip"
@@ -76,45 +83,53 @@ export function ImportModal({
           disabled={action.busy}
         />
       </Field>
-      <Field label="来源标识">
+      <Field label={t("来源标识", "Source label")}>
         <input
           value={identity}
           onChange={(e) => {
             invalidate();
             setIdentity(e.target.value);
           }}
-          placeholder="例如：个人账户、工作空间"
+          placeholder={t(
+            "例如：个人账户、工作空间",
+            "e.g. Personal account or work",
+          )}
           disabled={action.busy}
         />
       </Field>
       <p className="meta">
-        相同来源请使用稳定标识，避免与其他账户混淆。更换文件或标识后需重新预览。
+        {t(
+          "相同来源请使用稳定标识，避免与其他账户混淆。更换文件或标识后需重新预览。",
+          "Use the same label for the same source. Preview again if you change the file or label.",
+        )}
       </p>
       <div className="actions">
         <button onClick={inspect} disabled={!file || action.busy}>
-          预览文件
+          {t("预览文件", "Preview file")}
         </button>
         <button
           className="primary"
           onClick={confirm}
           disabled={!preview || action.busy || !!result}
         >
-          确认导入
+          {t("确认导入", "Confirm import")}
         </button>
       </div>
       <Notice error={action.error} busy={action.busy} />
       {preview && (
-        <section aria-label="导入预览">
-          <h3>预览结果</h3>
+        <section aria-label={t("导入预览", "Import preview")}>
+          <h3>{t("预览结果", "Preview")}</h3>
           <p>
-            对话 {preview.conversations} · 消息 {preview.messages} · 错误{" "}
-            {preview.errors} · 非文本内容 {preview.non_text_blocks}
+            {t("对话", "Conversations")} {preview.conversations}{" "}
+            {t("· 消息", "· Messages")} {preview.messages}{" "}
+            {t("· 错误", "· Errors")} {preview.errors}{" "}
+            {t("· 非文本内容", "· Non-text blocks")} {preview.non_text_blocks}
           </p>
           {preview.items.map((item, i) => (
             <div className="document-row" key={i}>
               <strong>{item.title}</strong>
               <p className="meta">
-                {item.source} · {item.messages} 条消息
+                {item.source} · {item.messages} {t("条消息", "messages")}
               </p>
             </div>
           ))}
@@ -127,10 +142,13 @@ export function ImportModal({
       )}
       {result && (
         <p role="status" className="success">
-          新增对话 {result.imported}，更新 {result.updated}，重复{" "}
-          {result.duplicates}；新增消息 {result.messages}，编辑{" "}
-          {result.edited_messages}，重复消息 {result.duplicate_messages}，错误{" "}
-          {result.errors}。
+          {t("新增对话", "New conversations")} {result.imported}
+          {t("，更新", ", updated")} {result.updated}
+          {t("，重复", ", duplicates")} {result.duplicates}
+          {t("；新增消息", ". New messages")} {result.messages}
+          {t("，编辑", ", edited")} {result.edited_messages}
+          {t("，重复消息", ", duplicate messages")} {result.duplicate_messages}
+          {t("，错误", ", errors")} {result.errors}。
         </p>
       )}
     </Modal>

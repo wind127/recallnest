@@ -1,9 +1,11 @@
+import { useLabels } from "../interfaceLanguage";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { dateLabel, localZone } from "../dates";
 export function Notice({ error, busy }: { error?: string; busy?: boolean }) {
+  const t = useLabels();
   return (
     <>
-      {busy && <p role="status">正在加载…</p>}
+      {busy && <p role="status">{t("正在加载…", "Loading…")}</p>}
       {error && (
         <p className="error" role="alert">
           {error}
@@ -24,6 +26,7 @@ export function Modal({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const t = useLabels();
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const close = useRef(onClose);
@@ -95,8 +98,8 @@ export function Modal({
       >
         <div className="modal-heading">
           <h2 id={titleId}>{title}</h2>
-          <button onClick={onClose} aria-label={`关闭${title}`}>
-            关闭
+          <button onClick={onClose} aria-label={t("关闭", "Close ") + title}>
+            {t("关闭", "Close")}
           </button>
         </div>
         {children}
@@ -105,6 +108,7 @@ export function Modal({
   );
 }
 export function History({ history }: { history?: unknown[] }) {
+  const t = useLabels();
   return history?.length ? (
     <details className="history">
       <summary>查看历史（{history.length}）</summary>
@@ -113,7 +117,7 @@ export function History({ history }: { history?: unknown[] }) {
       ))}
     </details>
   ) : (
-    <p className="meta">暂无修改历史</p>
+    <p className="meta">{t("暂无修改历史", "No edits yet")}</p>
   );
 }
 export function Timestamp({ value }: { value?: string | null }) {

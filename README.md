@@ -30,7 +30,9 @@ npm --prefix web run build
 uv run --locked recallnest serve --no-ai
 ```
 
-Open [RecallNest](http://127.0.0.1:8787), choose **导入对话** (Import) and confirm a file you selected. Search for a phrase from that file and use **查看原始消息** to check the original message. To stop, press `Ctrl+C`. Restart with the last command.
+Open [RecallNest](http://127.0.0.1:8787) and choose **EN**. Use **Import** → **Preview file** → **Confirm import** for a file you selected. Search for a phrase from that file and choose **View original message** to check the quote. To stop, press `Ctrl+C`. Restart with the last command.
+
+The language switch covers the main navigation, import, search, source viewer and model settings. Some other pages and server messages remain in Chinese. It never translates your conversations or quotes. See [Deployment and optional model setup](docs/deployment.en.md).
 
 <details>
 <summary>For assistants handling private archives</summary>
@@ -97,8 +99,9 @@ uv run --locked recallnest export --format markdown --output recallnest-export.m
 Export 1–50 timestamped, current-version user messages (`internal_id@version`) as a `recallnest.selection.v1` file without surrounding messages, assistant replies or model config—optionally guarded by `--expect-sha256` from the preview output:
 
 ```powershell
-python -m recallnest export-selfdiff --data-dir "D:\Private\RecallNest" --message "<id>@1" --message "<id>@2"
-python -m recallnest export-selfdiff --data-dir "D:\Private\RecallNest" --message "<id>@1" --message "<id>@2" --output "D:\Private\selection.json"
+$archive = Read-Host 'Path to your private RecallNest data folder outside the repository'
+python -m recallnest export-selfdiff --data-dir $archive --message "<id>@1" --message "<id>@2"
+python -m recallnest export-selfdiff --data-dir $archive --message "<id>@1" --message "<id>@2" --output (Join-Path $archive 'selection.json')
 ```
 
 ## Scope
@@ -107,7 +110,7 @@ ChatGPT is supported via exports and explicit submissions (no browser extension 
 
 ## Development
 
-[Models](docs/models.md) · [CLI / MCP](docs/integrations.md) · [Deployment](docs/deployment.md) · [API contract](docs/api-contract.md) · [Offline eval](evals/QUALITY.md)
+[Models](docs/deployment.en.md#optional-model-setup) · [CLI / MCP](docs/integrations.md) · [Deployment](docs/deployment.en.md) · [API contract](docs/api-contract.md) · [Offline eval](evals/QUALITY.md)
 
 ```sh
 uv run pytest -q

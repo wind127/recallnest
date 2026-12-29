@@ -1,3 +1,4 @@
+import { InterfaceLanguage, useInterfaceLanguage } from "./interfaceLanguage";
 import { useEffect, useRef, useState } from "react";
 import { download } from "./api";
 import { localZone } from "./dates";
@@ -15,6 +16,14 @@ import { Projects } from "./pages/Projects";
 import { Review } from "./pages/Review";
 import { Memories } from "./pages/Memories";
 import { Search } from "./pages/Search";
+const pageNames: Record<string, string> = {
+  overview: "Overview",
+  knowledge: "Knowledge",
+  conversations: "Chats",
+  projects: "Projects",
+  review: "Review",
+  memories: "Memories",
+};
 const pages: [Page, string][] = [
   ["overview", "概览"],
   ["knowledge", "知识"],
@@ -117,6 +126,7 @@ function Nest() {
   );
 }
 export default function App() {
+  const { t, toggle, english } = useInterfaceLanguage();
   const [target, setTarget] = useState<Target>(readRoute);
   const [search, setSearch] = useState(() => readRoute().search || "");
   const [queryText, setQueryText] = useState(() => readRoute().search || "");
@@ -148,7 +158,7 @@ export default function App() {
   };
   const showEvidence = (value: Evidence) => setEvidence(value);
   const nav = (
-    <nav aria-label="主导航">
+    <nav aria-label={t("主导航", "Main navigation")}>
       {pages.map(([page, label]) => (
         <button
           key={page}
@@ -158,13 +168,13 @@ export default function App() {
           <span className="nav-icon" aria-hidden="true">
             <NavIcon page={page} />
           </span>
-          {label}
+          {t(label, pageNames[page])}
         </button>
       ))}
     </nav>
   );
   const content = queryText ? (
-    <Search key={queryText} refreshToken={searchRevision} text={queryText} />
+    <Search key={queryText} searchRevision={searchRevision} text={queryText} />
   ) : (
     {
       overview: (
@@ -180,174 +190,204 @@ export default function App() {
     }[target.page]
   );
   return (
-    <Navigation value={{ go, showEvidence }}>
-      <a
-        className="skip-link"
-        href="#main-content"
-        onClick={(e) => {
-          e.preventDefault();
-          main.current?.focus();
-        }}
-      >
-        跳到主要内容
-      </a>
-      <div className="app-shell">
-        <aside className="sidebar">
-          <div className="brand">
-            <Nest />
-            <div>
-              <strong>RecallNest</strong>
-              <span>对话里的知识，归巢。</span>
+    <InterfaceLanguage.Provider value={t}>
+      <Navigation value={{ go, showEvidence }}>
+        <a
+          className="skip-link"
+          href="#main-content"
+          onClick={(e) => {
+            e.preventDefault();
+            main.current?.focus();
+          }}
+        >
+          {t("跳到主要内容", "Skip to content")}
+        </a>
+        <div className="app-shell">
+          <aside className="sidebar">
+            <div className="brand">
+              <Nest />
+              <div>
+                <strong>RecallNest</strong>
+                <span>{t("对话里的知识，归巢。", "Keep what you learn.")}</span>
+              </div>
             </div>
-          </div>
-          {nav}
-          <div className="sidebar-note">
-            <span className="nest-line" />
-            <p>
-              从问题到知识
-              <br />
-              从知识回到原文
-            </p>
-            <p className="meta">本地 SQLite 档案</p>
-          </div>
-        </aside>
-        <div className="app-column">
-          <header className="topbar">
-            <button
-              className="mobile-menu"
-              aria-label="打开导航"
-              onClick={() => setDrawer(true)}
-            >
-              <svg
-                viewBox="0 0 20 20"
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.75"
-                strokeLinecap="round"
-                aria-hidden="true"
+            {nav}
+            <div className="sidebar-note">
+              <span className="nest-line" />
+              <p>
+                {t("从问题到知识", "From questions to knowledge")}
+                <br />
+                {t("从知识回到原文", "Back to the source")}
+              </p>
+              <p className="meta">
+                {t("本地 SQLite 档案", "Local SQLite archive")}
+              </p>
+            </div>
+          </aside>
+          <div className="app-column">
+            <header className="topbar">
+              <button
+                className="mobile-menu"
+                aria-label={t("打开导航", "Open navigation")}
+                onClick={() => setDrawer(true)}
               >
-                <path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" />
-              </svg>
-            </button>
-            <form
-              className="global-search"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (search.trim()) {
-                  setQueryText(search.trim());
-                  setSearchRevision((v) => v + 1);
-                  location.hash = "search/" + encodeURIComponent(search.trim());
+                <svg
+                  viewBox="0 0 20 20"
+                  width="18"
+                  height="18"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.75"
+                  strokeLinecap="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3.5 5.5h13M3.5 10h13M3.5 14.5h13" />
+                </svg>
+              </button>
+              <form
+                className="global-search"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (search.trim()) {
+                    setQueryText(search.trim());
+                    setSearchRevision((v) => v + 1);
+                    location.hash =
+                      "search/" + encodeURIComponent(search.trim());
+                  }
+                }}
+              >
+                <label className="sr-only" htmlFor="global-search">
+                  {t("全局搜索", "Global search")}
+                </label>
+                <input
+                  id="global-search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder={t(
+                    "搜索对话与知识…",
+                    "Search conversations and notes…",
+                  )}
+                  maxLength={2000}
+                />
+                <button type="submit" disabled={!search.trim()}>
+                  {t("搜索", "Search")}
+                </button>
+              </form>
+              <div className="topbar-actions">
+                <button onClick={toggle} lang={english ? "zh-CN" : "en"}>
+                  {english ? "中文" : "EN"}
+                </button>
+                <button onClick={() => setModal("import")}>
+                  {t("导入对话", "Import")}
+                </button>
+                {!codexMode && (
+                  <button onClick={() => setModal("settings")}>
+                    {t("模型设置", "Model settings")}
+                  </button>
+                )}
+              </div>
+            </header>
+            <div className="service-state">
+              <span
+                className={
+                  codexMode || status.data?.model_configured
+                    ? "status-dot configured"
+                    : "status-dot"
                 }
-              }}
-            >
-              <label className="sr-only" htmlFor="global-search">
-                全局搜索
-              </label>
-              <input
-                id="global-search"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="搜索对话与知识…"
-                maxLength={2000}
+                aria-hidden="true"
               />
-              <button type="submit" disabled={!search.trim()}>
-                搜索
-              </button>
-            </form>
-            <div className="topbar-actions">
-              <button onClick={() => setModal("import")}>导入对话</button>
-              {!codexMode && (
-                <button onClick={() => setModal("settings")}>模型设置</button>
+              <span>
+                {status.busy
+                  ? t("正在连接本地服务", "Connecting to local service")
+                  : status.error
+                    ? t("本地服务不可用", "Local service unavailable")
+                    : codexMode
+                      ? t(
+                          "Codex 负责整理 · 本地保存与复习 · 无需额外 API Key",
+                          "Codex organizes · Archive and review locally · No extra API key",
+                        )
+                      : status.data?.model_configured
+                        ? t(
+                            "模型字段已配置（连接验证请查看设置）",
+                            "Model configured. Check the connection in settings.",
+                          )
+                        : t("模型尚未配置", "No model configured")}
+              </span>
+              {status.data && !codexMode && !status.data.model_configured && (
+                <button
+                  className="text-button"
+                  onClick={() => setModal("settings")}
+                >
+                  {t("设置模型", "Set up model")}
+                </button>
               )}
+              <span className="timezone">
+                {t("时间显示：", "Display time zone:")}
+                {localZone} {t("· 日期筛选：UTC", "· Date filters use UTC")}
+              </span>
             </div>
-          </header>
-          <div className="service-state">
-            <span
-              className={
-                codexMode || status.data?.model_configured
-                  ? "status-dot configured"
-                  : "status-dot"
-              }
-              aria-hidden="true"
-            />
-            <span>
-              {status.busy
-                ? "正在连接本地服务"
-                : status.error
-                  ? "本地服务不可用"
-                  : codexMode
-                    ? "Codex 负责整理 · 本地保存与复习 · 无需额外 API Key"
-                    : status.data?.model_configured
-                      ? "模型字段已配置（连接验证请查看设置）"
-                      : "模型尚未配置"}
-            </span>
-            {status.data && !codexMode && !status.data.model_configured && (
-              <button
-                className="text-button"
-                onClick={() => setModal("settings")}
-              >
-                设置模型
-              </button>
-            )}
-            <span className="timezone">
-              时间显示：{localZone} · 日期筛选：UTC
-            </span>
+            <Notice error={status.error} />
+            <main
+              id="main-content"
+              ref={main}
+              tabIndex={-1}
+              key={`${target.page}-${target.id || ""}-${revision}`}
+              className="workspace"
+            >
+              {content}
+            </main>
+            <footer>
+              <span>
+                {t(
+                  "RecallNest · 本地知识工作台",
+                  "RecallNest · Local knowledge workspace",
+                )}
+              </span>
+              <div className="actions">
+                <button
+                  disabled={action.busy}
+                  onClick={() => action.run(() => download("json"))}
+                >
+                  {t("导出 JSON", "Export JSON")}
+                </button>
+                <button
+                  disabled={action.busy}
+                  onClick={() => action.run(() => download("markdown"))}
+                >
+                  {t("导出 Markdown", "Export Markdown")}
+                </button>
+              </div>
+              <Notice error={action.error} />
+            </footer>
           </div>
-          <Notice error={status.error} />
-          <main
-            id="main-content"
-            ref={main}
-            tabIndex={-1}
-            key={`${target.page}-${target.id || ""}-${revision}`}
-            className="workspace"
-          >
-            {content}
-          </main>
-          <footer>
-            <span>RecallNest · 本地知识工作台</span>
-            <div className="actions">
-              <button
-                disabled={action.busy}
-                onClick={() => action.run(() => download("json"))}
-              >
-                导出 JSON
-              </button>
-              <button
-                disabled={action.busy}
-                onClick={() => action.run(() => download("markdown"))}
-              >
-                导出 Markdown
-              </button>
-            </div>
-            <Notice error={action.error} />
-          </footer>
         </div>
-      </div>
-      {drawer && (
-        <Modal title="导航" onClose={() => setDrawer(false)}>
-          {nav}
-        </Modal>
-      )}
-      {modal === "import" && (
-        <ImportModal
-          onClose={() => setModal(undefined)}
-          onImported={() => setRevision((v) => v + 1)}
-        />
-      )}
-      {modal === "settings" && (
-        <SettingsModal
-          onClose={() => setModal(undefined)}
-          onSaved={() => status.refresh()}
-        />
-      )}
-      {evidence && (
-        <SourceViewer
-          evidence={evidence}
-          onClose={() => setEvidence(undefined)}
-        />
-      )}
-    </Navigation>
+        {drawer && (
+          <Modal
+            title={t("导航", "Navigation")}
+            onClose={() => setDrawer(false)}
+          >
+            {nav}
+          </Modal>
+        )}
+        {modal === "import" && (
+          <ImportModal
+            onClose={() => setModal(undefined)}
+            onImported={() => setRevision((v) => v + 1)}
+          />
+        )}
+        {modal === "settings" && (
+          <SettingsModal
+            onClose={() => setModal(undefined)}
+            onSaved={() => status.refresh()}
+          />
+        )}
+        {evidence && (
+          <SourceViewer
+            evidence={evidence}
+            onClose={() => setEvidence(undefined)}
+          />
+        )}
+      </Navigation>
+    </InterfaceLanguage.Provider>
   );
 }
