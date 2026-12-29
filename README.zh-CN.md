@@ -12,27 +12,46 @@
 
 点击顶部「EN」可切换主要导航、导入、搜索、原始消息查看和模型设置的界面语言，点击「中文」切回。原始对话与引文保持原样，其他页面和服务提示仍可能为中文。另见[英文部署与模型设置](docs/deployment.en.md)。
 
-## 一键部署 Prompt
+<a id="一键部署-prompt"></a>
+
+## 快速开始
 
 发给能在本机运行命令的助手。导入、检索和复习无需模型密钥。
 
 ```text
-请在本机用 --no-ai 启动 https://github.com/wind127/recallnest，只用我指定的文件验证检索，返回访问地址。
+请按 https://github.com/wind127/recallnest 的快速开始，在独立空目录中用 --no-ai 启动本机服务，只载入内置合成示例，搜索「事务」并返回访问地址和命中的 SQLite 原话。
 ```
 
-## 本地启动
+### 本地启动
 
-需要 Git、Python 3.10+、[uv](https://docs.astral.sh/uv/)、Node.js 22.12+ 和 npm。复用已有安装和数据目录（`RECALLNEST_DATA_DIR`，默认 `~/.recallnest`）。首次安装在固定位置运行以下命令。
+需要 Git、Python 3.10+、[uv](https://docs.astral.sh/uv/)、Node.js 22.12+ 和 npm。首次安装在新目录运行以下命令。已有构建时直接试跑示例，保留个人数据目录。
 
 ```sh
 git clone https://github.com/wind127/recallnest.git
 cd recallnest
 npm --prefix web ci
 npm --prefix web run build
+```
+
+### 用合成示例试跑
+
+先按 `Ctrl+C` 停止正在运行的知巢服务。在仓库根目录运行下方命令，使用仓库旁的独立演示目录。如果 `../recallnest-demo` 已存在，请换一个新目录名。
+
+```sh
+uv run --locked recallnest serve --no-ai --data-dir ../recallnest-demo
+```
+
+打开[知巢](http://127.0.0.1:8787)，点「载入明确标记的合成示例」，搜索「事务」。打开 SQLite 练习的命中结果，应能看到 **SQLite 事务可以保证一组操作一起完成。** [内置示例](src/recallnest/demo.py)与首图使用的资料不同，这次检索无需模型。
+
+### 需要时再使用个人文件
+
+按 `Ctrl+C` 停止演示。去掉演示目录参数，恢复使用原来的个人目录（`RECALLNEST_DATA_DIR`，默认 `~/.recallnest`）。
+
+```sh
 uv run --locked recallnest serve --no-ai
 ```
 
-打开[知巢](http://127.0.0.1:8787)，选「导入对话」，预览并确认要导入的文件。搜一段文件中的原话，点「查看原始消息」核对出处。按 `Ctrl+C` 停止，重启时重跑最后一条命令。
+在同一地址选「导入对话」，预览并确认要导入的文件。搜一段文件中的原话，点「查看原始消息」核对出处。按 `Ctrl+C` 停止，重启时重跑最后一条命令。
 
 <details>
 <summary>处理个人资料时的核对步骤</summary>
@@ -44,11 +63,9 @@ uv run --locked recallnest serve --no-ai
 </details>
 
 <details>
-<summary>可选演示 · 使用独立空目录</summary>
+<summary>继续探索合成示例</summary>
 
-停止个人服务后运行 `uv run --locked recallnest serve --no-ai --data-dir ../recallnest-demo`，已有同名目录时换个新名字。在同一网址选择「载入明确标记的合成示例」。[内置示例](src/recallnest/demo.py)与上图测试资料略有不同。
-
-- 搜「事务」，点「查看原始消息」→「查看完整对话」，查看 SQLite 练习里的「失败时应回滚」。
+- 在演示工作区搜「事务」，点「查看原始消息」→「查看完整对话」，查看 SQLite 练习里的「失败时应回滚」。
 - 打开「复习」，试答「每天计划复习多久？」，到「我的记忆」核对引用，再决定是否确认这条学习偏好。
 
 </details>

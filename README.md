@@ -10,27 +10,46 @@ If you study across several apps, search imported chats and Markdown notes toget
 
 **One query, two results.** The structured note appears above the original message. Screenshots use synthetic conversations and fixed test responses. [Open the note](docs/images/knowledge.png) · [See the review schedule](docs/images/review.png)
 
-## One-click setup prompt
+<a id="one-click-setup-prompt"></a>
+
+## Quick start
 
 Paste into an assistant with local terminal access. Import, search and review work without an API key.
 
 ```text
-Install https://github.com/wind127/recallnest locally with --no-ai and verify search using only a file I choose.
+Follow the Quick start at https://github.com/wind127/recallnest with --no-ai in a separate empty data folder, load only the built-in synthetic samples, search for 事务 and return the local URL and the matching SQLite message.
 ```
 
-## Run locally
+### Run locally
 
-Requires Git, Python 3.10+, [uv](https://docs.astral.sh/uv/), Node.js 22.12+ and npm. Reuse any existing installation and private data folder (`RECALLNEST_DATA_DIR`, otherwise `~/.recallnest`).
+Requires Git, Python 3.10+, [uv](https://docs.astral.sh/uv/), Node.js 22.12+ and npm. Run these installation commands once in a new directory. If you already have a build, skip to the demo and keep your personal data folder intact.
 
 ```sh
 git clone https://github.com/wind127/recallnest.git
 cd recallnest
 npm --prefix web ci
 npm --prefix web run build
+```
+
+### Try the synthetic samples
+
+Stop any running RecallNest service with `Ctrl+C`. From the repository root, start a separate demo beside the repository. If `../recallnest-demo` already exists, choose a new folder name.
+
+```sh
+uv run --locked recallnest serve --no-ai --data-dir ../recallnest-demo
+```
+
+Open [RecallNest](http://127.0.0.1:8787), choose **EN** and click **Load synthetic samples**. Search for `事务` (transaction). Open the SQLite practice result and check for **SQLite 事务可以保证一组操作一起完成。** The [built-in samples](src/recallnest/demo.py) differ from the screenshot. This search works without a model.
+
+### Use your own files later
+
+Stop the demo with `Ctrl+C`. To return to your private data folder (`RECALLNEST_DATA_DIR`, otherwise `~/.recallnest`), run the following command without the demo path.
+
+```sh
 uv run --locked recallnest serve --no-ai
 ```
 
-Open [RecallNest](http://127.0.0.1:8787) and choose **EN**. Use **Import** → **Preview file** → **Confirm import** for a file you selected. Search for a phrase from that file and choose **View original message** to check the quote. To stop, press `Ctrl+C`. Restart with the last command.
+At the same address choose **Import** → **Preview file** → **Confirm import** for a file you selected. Search for a phrase from that file and choose **View original message** to check the quote. To stop, press `Ctrl+C`. Restart with the last command.
 
 The language switch covers the main navigation, import, search, source viewer and model settings. Some other pages and server messages remain in Chinese. It never translates your conversations or quotes. See [Deployment and optional model setup](docs/deployment.en.md).
 
@@ -44,9 +63,9 @@ The language switch covers the main navigation, import, search, source viewer an
 </details>
 
 <details>
-<summary>Optional demo in a separate empty folder</summary>
+<summary>Explore more of the synthetic demo</summary>
 
-Stop the personal service and run `uv run --locked recallnest serve --no-ai --data-dir ../recallnest-demo`. Select **载入明确标记的合成示例** ([demo source](src/recallnest/demo.py)). Search for `事务` (transaction), open **复习** for a study card, or check **我的记忆** to verify citations before confirming a preference.
+In the demo, open the full SQLite conversation to find `失败时应回滚` (roll back on failure). Open **复习** for the daily study time card or check **我的记忆** to verify citations before confirming a preference.
 
 </details>
 
