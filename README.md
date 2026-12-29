@@ -4,7 +4,7 @@
 
 **You remember the explanation of a database rollback. Was it in ChatGPT, Codex or your notes?**
 
-If you study across several apps, search imported chats and Markdown notes together on your computer. RecallNest links each saved quote to its source, so you can check the wording before making a review card.
+Use local search to find the same idea across your imported AI chat history and Markdown notes. Follow a quote back to the original message before turning an answer into a review card.
 
 [![Searching for 事务 finds a note about atomicity and its original message, with a versioned source quote beside each result](docs/search-trace.png)](docs/images/knowledge.png)
 
