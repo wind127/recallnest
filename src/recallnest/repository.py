@@ -57,17 +57,29 @@ class Repository(EntityRepository):
             if message_id in seen:
                 raise ValueError("Duplicate external message IDs in source")
             seen.add(message_id)
-            ids.setdefault(message_id, new_id())
+            if message_id not in ids:
+                ids[message_id] = new_id()
             incoming.append((message_id, message))
         node_external = conversation.metadata.get("node_message_ids", {}).get(conversation.current_node, conversation.current_node)
         if conversation.current_node is not None and node_external not in ids:
             graph = conversation.raw.get("mapping", {}) if conversation.source == "chatgpt" else {}
             if conversation.current_node not in graph:
                 raise ValueError("Selected current_node does not exist in conversation")
+        # Include existing ancestors for partial imports. When a parent already
+        # exists, new messages can record that link in their initial INSERT.
+        parents = {row["id"]: row["parent_id"] for row in rows}
+        links = []
         for message_id, message in incoming:
             if message.parent_id and message.parent_id not in ids:
                 raise ValueError("Message parent does not exist")
             before = known.get(message_id)
+            child, parent = ids[message_id], ids.get(message.parent_id)
+            stored_parent = parents.get(child)
+            if not before and parent in parents:
+                stored_parent = parent
+            if stored_parent != parent:
+                links.append((parent, child))
+            parents[child] = parent
             message_raw, message_metadata = encode(message.raw), encode(message.metadata)
             message_changed = not before or any(before[key] != value for key, value in (
                 ("role", message.role), ("content", message.content), ("timestamp", message.timestamp),
@@ -84,21 +96,23 @@ class Repository(EntityRepository):
             else:
                 counts["messages"] += 1
                 connection.execute("INSERT INTO messages VALUES(?,?,?,?,?,?,?,?,?,?,?,?)", (
-                    ids[message_id], conversation_id, message_id, message.role, message.content, message.timestamp, None,
+                    child, conversation_id, message_id, message.role, message.content, message.timestamp, stored_parent,
                     message.parent_id, len(rows) + counts["messages"] - 1, version, message_raw, message_metadata))
             connection.execute("INSERT INTO raw_versions VALUES(?,?,?,?,?,?,?,?,?,?)", (
                 new_id(), ids[message_id], version, message.role, message.content, message.timestamp,
                 message.parent_id, message_raw, message_metadata, stamp))
-        for message_id, message in incoming:
-            connection.execute("UPDATE messages SET parent_id=? WHERE id=?", (ids.get(message.parent_id), ids[message_id]))
-        parents = {row["id"]: row["parent_id"] for row in connection.execute("SELECT id,parent_id FROM messages WHERE conversation_id=?", (conversation_id,))}
+        # Follow each edge once, then apply forward references and changed links.
+        checked = set()
         for message_id in parents:
             visited, current = set(), message_id
-            while current:
+            while current and current not in checked:
                 if current in visited:
                     raise ValueError("Message graph contains a cycle")
                 visited.add(current)
                 current = parents.get(current)
+            checked.update(visited)
+        if links:
+            connection.executemany("UPDATE messages SET parent_id=? WHERE id=?", links)
         if changed:
             revision = existing["revision"] + 1 if existing else 1
             node_internal = ids.get(node_external)
@@ -120,7 +134,8 @@ class Repository(EntityRepository):
 
     def _conversation(self, row):
         data = dict(row)
-        data["raw"] = json.loads(data["raw"])
+        if "raw" in data:
+            data["raw"] = json.loads(data["raw"])
         data["metadata"] = json.loads(data["metadata"])
         return data
 
@@ -137,14 +152,15 @@ class Repository(EntityRepository):
             if value:
                 clauses.append(f"substr(c.created_at,1,10){operator}?")
                 parameters.append(value[:10])
-        sql = "SELECT c.*, (SELECT count(*) FROM messages m WHERE m.conversation_id=c.id) AS message_count FROM conversations c"
+        sql = """SELECT c.id, c.source, c.source_identity, c.external_id, c.title, c.created_at,
+                        c.updated_at, c.imported_at, c.project_id, c.current_node, c.current_node_external,
+                        c.revision, c.metadata,
+                        (SELECT count(*) FROM messages m WHERE m.conversation_id=c.id) AS message_count
+                 FROM conversations c"""
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
         with self.db.read() as connection:
-            result = [self._conversation(row) for row in connection.execute(sql + " ORDER BY c.updated_at DESC,c.id", parameters)]
-        for item in result:
-            item.pop("raw")
-        return result
+            return [self._conversation(row) for row in connection.execute(sql + " ORDER BY c.updated_at DESC,c.id", parameters)]
 
     def get_conversation(self, conversation_id, branch=None):
         with self.db.snapshot() as connection:
@@ -158,13 +174,15 @@ class Repository(EntityRepository):
                 message["raw"] = json.loads(message["raw"])
                 message["metadata"] = json.loads(message["metadata"])
                 message["versions"] = []
-                for version in connection.execute("SELECT * FROM raw_versions WHERE message_id=? ORDER BY version", (message["id"],)):
-                    archived = dict(version)
-                    archived["raw"] = json.loads(archived["raw"])
-                    archived["metadata"] = json.loads(archived["metadata"])
-                    message["versions"].append(archived)
                 messages.append(message)
             by_id = {m["id"]: m for m in messages}
+            for version in connection.execute("""
+                    SELECT v.* FROM messages m JOIN raw_versions v ON v.message_id=m.id
+                    WHERE m.conversation_id=? ORDER BY m.position, v.version""", (conversation_id,)):
+                archived = dict(version)
+                archived["raw"] = json.loads(archived["raw"])
+                archived["metadata"] = json.loads(archived["metadata"])
+                by_id[archived["message_id"]]["versions"].append(archived)
             parent_ids = {m["parent_id"] for m in messages}
             leaves = [m for m in messages if m["id"] not in parent_ids]
             def path(leaf):
